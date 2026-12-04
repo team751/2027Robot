@@ -1,14 +1,15 @@
 package frc.lib;
 
-import edu.wpi.first.wpilibj.GenericHID.RumbleType;
-import edu.wpi.first.wpilibj.Joystick;
-import edu.wpi.first.wpilibj.XboxController.Axis;
-import edu.wpi.first.wpilibj.XboxController.Button;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.JoystickButton;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
 import java.util.function.DoubleSupplier;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.JoystickButton;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.driverstation.GenericHID.RumbleType;
+import org.wpilib.driverstation.Joystick;
+import org.wpilib.driverstation.POVDirection;
+import org.wpilib.driverstation.XboxController.Axis;
+import org.wpilib.driverstation.XboxController.Button;
 
 /**
  * PS5 controller running through DS4Windows as an emulated Xbox 360 controller (so the Driver
@@ -52,43 +53,50 @@ public class PS5Controller {
   public final Trigger dDown;
   public final Trigger dLeft;
 
-  /* Center buttons (DS4Windows: Create -> Back, Options -> Start) */
+  /* Center buttons (DS4Windows: Create -> Back/View, Options -> Start/Menu).
+   * TODO(2027): the 2027 Driver Station uses a standard gamepad layout, so check every PS5 button
+   * and axis on the real DS; DS4Windows may no longer be needed. */
   public final JoystickButton createButton;
   public final JoystickButton optionsButton;
 
   public PS5Controller(int port) {
     joystick = new Joystick(port);
 
-    leftVerticalJoystick = () -> -joystick.getRawAxis(Axis.kLeftY.value);
-    leftHorizontalJoystick = () -> -joystick.getRawAxis(Axis.kLeftX.value);
-    rightHorizontalJoystick = () -> -joystick.getRawAxis(Axis.kRightX.value);
-    rightVerticalJoystick = () -> -joystick.getRawAxis(Axis.kRightY.value);
+    leftVerticalJoystick = () -> -joystick.getRawAxis(Axis.LEFT_Y.value);
+    leftHorizontalJoystick = () -> -joystick.getRawAxis(Axis.LEFT_X.value);
+    rightHorizontalJoystick = () -> -joystick.getRawAxis(Axis.RIGHT_X.value);
+    rightVerticalJoystick = () -> -joystick.getRawAxis(Axis.RIGHT_Y.value);
 
     // Xbox triggers are analog axes (0 to 1), not buttons
     leftTrigger =
-        new Trigger(() -> joystick.getRawAxis(Axis.kLeftTrigger.value) > TRIGGER_THRESHOLD);
+        new Trigger(() -> joystick.getRawAxis(Axis.LEFT_TRIGGER.value) > TRIGGER_THRESHOLD);
     rightTrigger =
-        new Trigger(() -> joystick.getRawAxis(Axis.kRightTrigger.value) > TRIGGER_THRESHOLD);
+        new Trigger(() -> joystick.getRawAxis(Axis.RIGHT_TRIGGER.value) > TRIGGER_THRESHOLD);
 
-    leftBumper = new JoystickButton(joystick, Button.kLeftBumper.value);
-    rightBumper = new JoystickButton(joystick, Button.kRightBumper.value);
+    leftBumper = new JoystickButton(joystick, Button.LEFT_BUMPER.value);
+    rightBumper = new JoystickButton(joystick, Button.RIGHT_BUMPER.value);
 
-    leftJoystickButton = new JoystickButton(joystick, Button.kLeftStick.value);
-    rightJoystickButton = new JoystickButton(joystick, Button.kRightStick.value);
+    leftJoystickButton = new JoystickButton(joystick, Button.LEFT_STICK.value);
+    rightJoystickButton = new JoystickButton(joystick, Button.RIGHT_STICK.value);
 
     // DS4Windows maps by position: Cross -> A, Circle -> B, Square -> X, Triangle -> Y
-    triangleButton = new JoystickButton(joystick, Button.kY.value);
-    circleButton = new JoystickButton(joystick, Button.kB.value);
-    squareButton = new JoystickButton(joystick, Button.kX.value);
-    crossButton = new JoystickButton(joystick, Button.kA.value);
+    triangleButton = new JoystickButton(joystick, Button.Y.value);
+    circleButton = new JoystickButton(joystick, Button.B.value);
+    squareButton = new JoystickButton(joystick, Button.X.value);
+    crossButton = new JoystickButton(joystick, Button.A.value);
 
-    dUp = new Trigger(() -> joystick.getPOV() == 0.0);
-    dRight = new Trigger(() -> joystick.getPOV() == 90.0);
-    dDown = new Trigger(() -> joystick.getPOV() == 180.0);
-    dLeft = new Trigger(() -> joystick.getPOV() == 270.0);
+    dUp = new Trigger(() -> joystick.getPOV() == POVDirection.UP);
+    dRight = new Trigger(() -> joystick.getPOV() == POVDirection.RIGHT);
+    dDown = new Trigger(() -> joystick.getPOV() == POVDirection.DOWN);
+    dLeft = new Trigger(() -> joystick.getPOV() == POVDirection.LEFT);
 
-    createButton = new JoystickButton(joystick, Button.kBack.value);
-    optionsButton = new JoystickButton(joystick, Button.kStart.value);
+    createButton = new JoystickButton(joystick, Button.VIEW.value);
+    optionsButton = new JoystickButton(joystick, Button.MENU.value);
+  }
+
+  private void setRumble(double strength) {
+    joystick.getHID().setRumble(RumbleType.LEFT_RUMBLE, strength);
+    joystick.getHID().setRumble(RumbleType.RIGHT_RUMBLE, strength);
   }
 
   /**
@@ -107,9 +115,8 @@ public class PS5Controller {
    * @param strength 0.0 to 1.0
    */
   public Command rumble(DoubleSupplier strength) {
-    return Commands.startEnd(
-            () -> joystick.setRumble(RumbleType.kBothRumble, strength.getAsDouble()),
-            () -> joystick.setRumble(RumbleType.kBothRumble, 0.0))
+    // WPILib 2027 dropped RumbleType.kBothRumble, so set the left and right motors separately.
+    return Commands.startEnd(() -> setRumble(strength.getAsDouble()), () -> setRumble(0.0))
         .ignoringDisable(true)
         .withName("Rumble");
   }

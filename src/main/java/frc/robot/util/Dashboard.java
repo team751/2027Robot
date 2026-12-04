@@ -1,14 +1,14 @@
 package frc.robot.util;
 
-import edu.wpi.first.networktables.BooleanPublisher;
-import edu.wpi.first.networktables.DoublePublisher;
-import edu.wpi.first.networktables.NetworkTable;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StringPublisher;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.wpilib.networktables.BooleanPublisher;
+import org.wpilib.networktables.DoublePublisher;
+import org.wpilib.networktables.NetworkTable;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StringPublisher;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.telemetry.Telemetry;
 
 /**
  * Single place for all dashboard (Elastic) values.
@@ -63,17 +63,17 @@ public final class Dashboard {
   }
 
   /**
-   * Publishes a {@link Field2d} under {@code SmartDashboard/<key>}. Safe to call every loop:
-   * putData does nothing if the same object is already stored under that key. Callers update the
-   * pose with {@code field.setRobotPose(...)}.
+   * Publishes a {@link Field2d} (a {@code TelemetryLoggable} in 2027) with {@code
+   * Telemetry.log(key, field)}. Callers update the pose with {@code field.setRobotPose(...)}.
    *
-   * <p>Main robot loop only (SmartDashboard.putData is not called from the sim thread).
+   * <p>Main robot loop only.
    *
-   * <p>TODO(2027): Field2d still exists in 2027 (org.wpilib.smartdashboard.Field2d, now backed by
-   * Telemetry/Tunables). Per telemetry.md "Complex Sendable Values", replace the body with {@code
-   * Telemetry.log(key, field)}.
+   * <p>TODO(2027): unlike the other methods here, this goes through the Telemetry API, so it lands
+   * at {@code /Telemetry/<key>}, not {@code /SmartDashboard/<key>} (see the class Javadoc). Point
+   * the Elastic field tile there, or move the rest of this class over to match. Unverified on a
+   * running robot.
    */
   public static void putField(String key, Field2d field) {
-    SmartDashboard.putData(key, field);
+    Telemetry.log(key, field);
   }
 }

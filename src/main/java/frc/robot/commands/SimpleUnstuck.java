@@ -1,7 +1,7 @@
 package frc.robot.commands;
 
-import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.transfer.TransferSubsystem;
+import org.wpilib.command2.Command;
 
 public class SimpleUnstuck extends Command {
   TransferSubsystem transfer;

@@ -4,11 +4,10 @@
 
 package frc.robot.subsystems.vision;
 
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.util.LimelightHelpers;
-import limelight.Limelight;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.math.geometry.Rotation3d;
 
 /* Rough Overview of Vision/Limelight
  * The Limelight/Vision subsystem is used to help determine
@@ -21,82 +20,51 @@ import limelight.Limelight;
 
 public class LimelightSubsystem extends SubsystemBase {
   private static LimelightSubsystem instance;
-  private Limelight limelightFront;
-  private Limelight limelightSide;
 
   public static LimelightSubsystem getInstance() {
     if (instance == null) instance = new LimelightSubsystem();
     return instance;
   }
 
+  /**
+   * Sends each camera's mounting offset (robot space) to its Limelight.
+   *
+   * <p>TODO(2027): this used YALL's {@code Limelight.getSettings().withCameraOffset(Pose3d)}, but
+   * YALL has no 2027 build. {@code LimelightHelpers.setCameraPose_RobotSpace} writes the same
+   * {@code camerapose_robotspace_set} NetworkTables entry (x/y/z in meters, roll/pitch/yaw in
+   * degrees). This is a stopgap: Limelight's 2027 library is LimelightLib 2 (new vendordep and API,
+   * see SystemcoreTesting/LimelightVision.md), and moving to it means reworking how vision feeds
+   * Odometry. Check the offsets in the Limelight web UI after the first boot.
+   */
   public void initLimsplz() {
-    Limelight tmpFront;
-    Limelight tmpSide;
+    sendCameraOffset(
+        LimelightConstants.LimelightFront.name,
+        LimelightConstants.LimelightFront.xOffset,
+        LimelightConstants.LimelightFront.yOffset,
+        LimelightConstants.LimelightFront.zOffset,
+        LimelightConstants.LimelightFront.rotationOffset);
+    sendCameraOffset(
+        LimelightConstants.LimelightSide.name,
+        LimelightConstants.LimelightSide.xOffset,
+        LimelightConstants.LimelightSide.yOffset,
+        LimelightConstants.LimelightSide.zOffset,
+        LimelightConstants.LimelightSide.rotationOffset);
+  }
 
+  private static void sendCameraOffset(
+      String name, double x, double y, double z, Rotation3d rotation) {
     try {
-      tmpFront = new Limelight(LimelightConstants.LimelightFront.name);
-      tmpFront
-          .getSettings()
-          .withCameraOffset(
-              new Pose3d(
-                  LimelightConstants.LimelightFront.xOffset,
-                  LimelightConstants.LimelightFront.yOffset,
-                  LimelightConstants.LimelightFront.zOffset,
-                  LimelightConstants.LimelightFront.rotationOffset));
-
+      LimelightHelpers.setCameraPose_RobotSpace(
+          name,
+          x,
+          y,
+          z,
+          Math.toDegrees(rotation.getX()),
+          Math.toDegrees(rotation.getY()),
+          Math.toDegrees(rotation.getZ()));
     } catch (Throwable t) {
-      System.err.println("Limelight Front init failed: " + t.toString());
+      System.err.println("Limelight " + name + " offset init failed: " + t);
       t.printStackTrace();
-      tmpFront = null;
-    }
-
-    try {
-      tmpSide = new Limelight(LimelightConstants.LimelightSide.name);
-      tmpSide
-          .getSettings()
-          .withCameraOffset(
-              new Pose3d(
-                  LimelightConstants.LimelightSide.xOffset,
-                  LimelightConstants.LimelightSide.yOffset,
-                  LimelightConstants.LimelightSide.zOffset,
-                  LimelightConstants.LimelightSide.rotationOffset));
-
-    } catch (Throwable t) {
-      System.err.println("Limelight Side init failed: " + t.toString());
-      t.printStackTrace();
-      tmpSide = null;
-    }
-
-    // Inits both limelights using their pre-set names
-    limelightFront = tmpFront;
-
-    limelightSide = tmpSide;
-
-    // Sets the settings for each limelight with their offset from the center of the robot
-
-    if (limelightFront == null) {
-      System.err.println("Limelight Front failed to initialize.");
-    } else {
-      limelightFront
-          .getSettings()
-          .withCameraOffset(
-              new Pose3d(
-                  LimelightConstants.LimelightFront.xOffset,
-                  LimelightConstants.LimelightFront.yOffset,
-                  LimelightConstants.LimelightFront.zOffset,
-                  LimelightConstants.LimelightFront.rotationOffset));
-    }
-    if (limelightSide == null) {
-      System.err.println("Limelight Side failed to initialize.");
-    } else {
-      limelightSide
-          .getSettings()
-          .withCameraOffset(
-              new Pose3d(
-                  LimelightConstants.LimelightSide.xOffset,
-                  LimelightConstants.LimelightSide.yOffset,
-                  LimelightConstants.LimelightSide.zOffset,
-                  LimelightConstants.LimelightSide.rotationOffset));
     }
   }
 

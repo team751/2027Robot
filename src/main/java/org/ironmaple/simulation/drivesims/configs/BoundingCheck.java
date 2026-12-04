@@ -1,6 +1,6 @@
 package org.ironmaple.simulation.drivesims.configs;
 
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.driverstation.DriverStationErrors;
 
 public class BoundingCheck {
   public static void check(
@@ -13,6 +13,6 @@ public class BoundingCheck {
             + value
             + unit
             + ", which seems abnormal, please check its correctness";
-    DriverStation.reportError(errorMessage, true);
+    DriverStationErrors.reportError(errorMessage, true);
   }
 }

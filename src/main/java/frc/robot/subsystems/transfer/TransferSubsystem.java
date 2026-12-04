@@ -2,8 +2,8 @@ package frc.robot.subsystems.transfer;
 
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.SubsystemBase;
 
 public class TransferSubsystem extends SubsystemBase {
   private static TransferSubsystem instance;
@@ -40,10 +40,10 @@ public class TransferSubsystem extends SubsystemBase {
 
     switch (state) {
       case IDLE -> setMotors(0, 0);
-      case TRANSFER -> setMotors(
-          TransferConstants.transfertopspeed, TransferConstants.transferbottomspeed);
-      case REVERSE -> setMotors(
-          -TransferConstants.transfertopspeed, -TransferConstants.transferbottomspeed);
+      case TRANSFER ->
+          setMotors(TransferConstants.transfertopspeed, TransferConstants.transferbottomspeed);
+      case REVERSE ->
+          setMotors(-TransferConstants.transfertopspeed, -TransferConstants.transferbottomspeed);
     }
 
     Logger.recordOutput("Transfer/State", state);

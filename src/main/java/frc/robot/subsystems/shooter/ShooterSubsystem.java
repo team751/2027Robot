@@ -1,21 +1,21 @@
 package frc.robot.subsystems.shooter;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.util.FieldConstants;
 import org.ironmaple.simulation.SimulatedArena;
 import org.ironmaple.simulation.seasonspecific.rebuilt2026.RebuiltFuelOnFly;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.system.Timer;
 
 public class ShooterSubsystem extends SubsystemBase {
   private static ShooterSubsystem instance;
@@ -70,8 +70,8 @@ public class ShooterSubsystem extends SubsystemBase {
         setShooterMotor(0);
         setTransferMotor(0);
       }
-      case AASHOOT -> setShooterSpeed(
-          ShooterConstants.flywheelSpeed, ShooterConstants.transferVoltage);
+      case AASHOOT ->
+          setShooterSpeed(ShooterConstants.flywheelSpeed, ShooterConstants.transferVoltage);
       case REVERSE -> setTransferMotor(ShooterConstants.transferSpitVoltage);
       case SHOOT -> setShooterSpeed(calculateShooterSpeed(), ShooterConstants.transferVoltage);
     }
@@ -169,7 +169,7 @@ public class ShooterSubsystem extends SubsystemBase {
   public void simulationPeriodic() {
     if (state == ShooterState.SHOOT || state == ShooterState.AASHOOT) {
       // Check cooldown - must wait 0.25 seconds between shots
-      double currentTime = Timer.getFPGATimestamp();
+      double currentTime = Timer.getTimestamp();
       if (currentTime - lastShotTime < 0.3) {
         return; // Still in cooldown period
       }
@@ -194,7 +194,7 @@ public class ShooterSubsystem extends SubsystemBase {
               // Specify the field-relative speed of the chassis, adding it to the initial
               // velocity of the projectile
               SwerveSubsystem.simDrivetrain.mapleSimDrive
-                  .getDriveTrainSimulatedChassisSpeedsRobotRelative(),
+                  .getDriveTrainSimulatedChassisVelocitiesRobotRelative(),
               // The shooter facing direction is the same as the robot's facing direction
               SwerveSubsystem.simDrivetrain
                   .mapleSimDrive

@@ -3,15 +3,6 @@ package frc.robot.util;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveRequest;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
-import edu.wpi.first.wpilibj2.command.StartEndCommand;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.PS5Controller;
 import frc.robot.commands.IntakeCommand;
 import frc.robot.commands.JiggleCommand;
@@ -28,6 +19,15 @@ import frc.robot.subsystems.shooter.ShooterSubsystem;
 import frc.robot.subsystems.simulation.MapSimSwerveTelemetry;
 import frc.robot.subsystems.transfer.TransferSubsystem;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.StartEndCommand;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.driverstation.RobotState;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
 
 // import frc.robot.subsystems.climber.ClimberSubsystem;
 
@@ -88,11 +88,11 @@ public class ControlBoard {
           .withRotationalDeadband(SwerveConstants.maxAngularSpeed * 0.1)
           .withDriveRequestType(SwerveModule.DriveRequestType.OpenLoopVoltage)
           .withSteerRequestType(SwerveModule.SteerRequestType.Position)
-          .withDesaturateWheelSpeeds(true)
+          .withDesaturateWheelVelocities(true)
           .withForwardPerspective(SwerveRequest.ForwardPerspectiveValue.OperatorPerspective);
 
   private ControlBoard() {
-    DriverStation.silenceJoystickConnectionWarning(true);
+    // DriverStation.silenceJoystickConnectionWarning was removed in WPILib 2027.
     autoAimController.enableContinuousInput(-180, 180);
     tryInit();
   }
@@ -222,11 +222,11 @@ public class ControlBoard {
 
     /* Haptics */
     new Trigger(drive::hasCollided)
-        .and(DriverStation::isTeleopEnabled)
+        .and(RobotState::isTeleopEnabled)
         .onTrue(controller.rumble(drive::collisionType).withTimeout(0.3));
 
     new Trigger(() -> Odometry.getInstance().getSecondsWithoutVision() > VISION_LOST_BUZZ_SECONDS)
-        .and(DriverStation::isTeleopEnabled)
+        .and(RobotState::isTeleopEnabled)
         .onTrue(controller.rumble(1.0).withTimeout(0.6));
 
     configureSharedHaptics(controller);
@@ -245,7 +245,7 @@ public class ControlBoard {
   }
 
   private boolean isHubAboutToActivate() {
-    return DriverStation.isTeleopEnabled()
+    return RobotState.isTeleopEnabled()
         && !HubShift.isOurHubActive()
         && HubShift.getSecondsUntilActive() <= HUB_WARNING_SECONDS;
   }

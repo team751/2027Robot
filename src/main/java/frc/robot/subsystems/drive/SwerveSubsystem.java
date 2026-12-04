@@ -12,19 +12,6 @@ import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import com.pathplanner.lib.controllers.PathFollowingController;
 import com.pathplanner.lib.util.DriveFeedforwards;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.units.Units;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Subsystem;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.lib.CTREUtil;
 import frc.robot.subsystems.drive.generated.TunerConstants;
 import frc.robot.subsystems.drive.generated.TunerConstants.TunerSwerveDrivetrain;
@@ -32,15 +19,28 @@ import frc.robot.subsystems.simulation.MapleSimSwerveDrivetrain;
 import frc.robot.util.Dashboard;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.sysid.SysIdRoutine;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.system.Notifier;
+import org.wpilib.system.Timer;
+import org.wpilib.units.Units;
 
 public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem {
-  // Rotation2d.kZero;
-  private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
+  // Rotation2d.ZERO;
+  private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.ZERO;
   private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
   private boolean m_hasAppliedOperatorPerspective = false;
   // Tracks the currently-applied operator perspective rotation so we can adjust odometry
   // when the perspective changes (keeps "forward" consistent when switching alliances).
-  private Rotation2d m_operatorPerspectiveRotation = Rotation2d.kZero;
+  private Rotation2d m_operatorPerspectiveRotation = Rotation2d.ZERO;
 
   private final SwerveRequest.SysIdSwerveSteerGains m_steerCharacterization =
       new SwerveRequest.SysIdSwerveSteerGains();
@@ -55,8 +55,8 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
           new SysIdRoutine.Mechanism(
               volts -> setControl(m_steerCharacterization.withVolts(volts)), null, this));
 
-  private final SwerveRequest.ApplyRobotSpeeds m_pathApplyRobotSpeeds =
-      new SwerveRequest.ApplyRobotSpeeds()
+  private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotSpeeds =
+      new SwerveRequest.ApplyRobotVelocity()
           .withSteerRequestType(SwerveModule.SteerRequestType.Position)
           .withDriveRequestType(SwerveModule.DriveRequestType.Velocity);
 
@@ -105,15 +105,15 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     AutoBuilder.configure(
         this::getPose, // Robot pose supplier
         this::resetPose, // Method to reset odometry
-        this::getRobotRelativeSpeeds, // ChassisSpeeds supplier
+        this::getRobotRelativeSpeeds, // ChassisVelocities supplier
         this::drive, // Method to drive the robot (now accepts DriveFeedforwards)
         controller, // Path following controller
         SwerveConstants.robotConfig, // RobotConfig
         () -> {
           // Boolean supplier for alliance color
-          // var alliance = DriverStation.getAlliance();
+          // var alliance = MatchState.getAlliance();
           // if (alliance.isPresent()) {
-          //   return alliance.get() == DriverStation.Alliance.Red;
+          //   return alliance.get() == Alliance.RED;
           // }
           return false;
         },
@@ -124,11 +124,11 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     // Try to apply operator perspective as early as possible so a deploy (process restart)
     // gets the same perspective as a full power-cycle. We also publish telemetry so we can
     // see what perspective was applied on deploy vs power-cycle.
-    DriverStation.getAlliance()
+    MatchState.getAlliance()
         .ifPresent(
             allianceColor -> {
               var rot =
-                  allianceColor == Alliance.Red
+                  allianceColor == Alliance.RED
                       ? kRedAlliancePerspectiveRotation
                       : kBlueAlliancePerspectiveRotation;
               // Use helper that adjusts odometry pose when perspective changes so the
@@ -140,13 +140,13 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     if (Utils.isSimulation()) startSimThread();
   }
 
-  public ChassisSpeeds getRobotRelativeSpeeds() {
-    return getKinematics().toChassisSpeeds(getState().ModuleStates);
+  public ChassisVelocities getRobotRelativeSpeeds() {
+    return getKinematics().toChassisVelocities(getState().ModuleVelocities);
   }
 
   // This method now accepts DriveFeedforwards as PathPlanner expects
-  private void drive(ChassisSpeeds robotSpeeds, DriveFeedforwards feedForward) {
-    this.setControl(m_pathApplyRobotSpeeds.withSpeeds(robotSpeeds));
+  private void drive(ChassisVelocities robotSpeeds, DriveFeedforwards feedForward) {
+    this.setControl(m_pathApplyRobotSpeeds.withVelocity(robotSpeeds));
   }
 
   public Command applyRequest(Supplier<SwerveRequest> requestSupplier) {
@@ -163,10 +163,10 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
 
   @Override
   public void periodic() {
-    // if (!m_hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
-    //   if (DriverStation.getAlliance().isPresent()) {
+    // if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
+    //   if (MatchState.getAlliance().isPresent()) {
     //     var rot = kBlueAlliancePerspectiveRotation;
-    //     if (DriverStation.getAlliance().get() == Alliance.Red) {
+    //     if (MatchState.getAlliance().get() == Alliance.RED) {
     //       rot = kRedAlliancePerspectiveRotation;
     //     }
 
@@ -178,10 +178,10 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     var state = getState();
 
     Logger.recordOutput("Swerve/Pose", getPose());
-    Logger.recordOutput("Swerve/ModuleStates", state.ModuleStates);
+    Logger.recordOutput("Swerve/ModuleStates", state.ModuleVelocities);
     Logger.recordOutput("Swerve/ModuleTargets", state.ModuleTargets);
     Logger.recordOutput("Swerve/ModulePositions", state.ModulePositions);
-    Logger.recordOutput("Swerve/ChassisSpeeds", state.Speeds);
+    Logger.recordOutput("Swerve/ChassisVelocities", state.Velocity);
     Logger.recordOutput("Swerve/OdometryPeriod", state.OdometryPeriod);
     Logger.recordOutput("Swerve/SuccessfulDaqs", state.SuccessfulDaqs);
     Logger.recordOutput("Swerve/FailedDaqs", state.FailedDaqs);
@@ -255,8 +255,8 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     return getPose().getRotation();
   }
 
-  public ChassisSpeeds getChassisSpeeds() {
-    return getState().Speeds;
+  public ChassisVelocities getChassisVelocities() {
+    return getState().Velocity;
   }
 
   // IMU stability thresholds
@@ -278,8 +278,8 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
   }
 
   public boolean getStable() {
-    ChassisSpeeds speeds = getChassisSpeeds();
-    double linearSpeed = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
+    ChassisVelocities speeds = getChassisVelocities();
+    double linearSpeed = Math.hypot(speeds.vx, speeds.vy);
     return getPitchStable() && getRollStable() && linearSpeed < SPEED_STABLE_MPS;
   }
 
@@ -293,9 +293,9 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
   }
 
   public void setRobotRotationByAlliance() {
-    if (DriverStation.getAlliance().isPresent()) {
+    if (MatchState.getAlliance().isPresent()) {
       var rot = kBlueAlliancePerspectiveRotation;
-      if (DriverStation.getAlliance().get() == Alliance.Red) {
+      if (MatchState.getAlliance().get() == Alliance.RED) {
         rot = kRedAlliancePerspectiveRotation;
       }
       resetPose(new Pose2d(0, 0, rot));
@@ -315,7 +315,7 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     double oldRad = m_operatorPerspectiveRotation.getRadians();
     double newRad = newRot.getRadians();
     if (Math.abs(newRad - oldRad) < eps) {
-      setOperatorPerspectiveForward(newRot);
+      setOperatorForwardDirection(newRot);
       m_hasAppliedOperatorPerspective = true;
       return;
     }
@@ -329,7 +329,7 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
         new Pose2d(currentPose.getTranslation(), currentPose.getRotation().rotateBy(deltaRot));
 
     // Apply the operator perspective and reset odometry to the adjusted pose
-    setOperatorPerspectiveForward(newRot);
+    setOperatorForwardDirection(newRot);
     resetPose(adjusted);
 
     m_operatorPerspectiveRotation = newRot;

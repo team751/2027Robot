@@ -1,24 +1,24 @@
 package org.ironmaple.simulation.drivesims;
 
-import static edu.wpi.first.units.Units.*;
+import static org.wpilib.units.Units.*;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.kinematics.*;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.units.measure.*;
-import edu.wpi.first.wpilibj.Timer;
 import java.util.Arrays;
 import org.ironmaple.simulation.SimulatedArena;
 import org.ironmaple.simulation.drivesims.configs.DriveTrainSimulationConfig;
 import org.ironmaple.simulation.motorsims.SimulatedMotorController;
 import org.ironmaple.utils.mathutils.SwerveStateProjection;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.*;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.system.Timer;
+import org.wpilib.units.measure.*;
 
 /**
  *
@@ -40,7 +40,7 @@ public class SelfControlledSwerveDriveSimulation {
   private final SelfControlledModuleSimulation[] moduleSimulations;
   private final SwerveDriveKinematics kinematics;
   private final SwerveDrivePoseEstimator poseEstimator;
-  private final SwerveModuleState[] setPointsOptimized;
+  private final SwerveModuleVelocity[] setPointsOptimized;
 
   /**
    *
@@ -92,8 +92,8 @@ public class SelfControlledSwerveDriveSimulation {
             stateStdDevs,
             visionMeasurementStdDevs);
 
-    this.setPointsOptimized = new SwerveModuleState[moduleSimulations.length];
-    Arrays.fill(setPointsOptimized, new SwerveModuleState());
+    this.setPointsOptimized = new SwerveModuleVelocity[moduleSimulations.length];
+    Arrays.fill(setPointsOptimized, new SwerveModuleVelocity());
   }
 
   /**
@@ -101,8 +101,8 @@ public class SelfControlledSwerveDriveSimulation {
    *
    * <h2>Periodic Method for Simplified Swerve Sim.</h2>
    *
-   * <p>Call this method in the {@link edu.wpi.first.wpilibj2.command.Subsystem#periodic()} of your
-   * swerve subsystem.
+   * <p>Call this method in the {@link org.wpilib.command2.Subsystem#periodic()} of your swerve
+   * subsystem.
    *
    * <p>Updates the odometry by fetching cached inputs.
    */
@@ -110,7 +110,7 @@ public class SelfControlledSwerveDriveSimulation {
     final SwerveModulePosition[][] cachedModulePositions = getCachedModulePositions();
     for (int i = 0; i < SimulatedArena.getSimulationSubTicksIn1Period(); i++)
       poseEstimator.updateWithTime(
-          Timer.getFPGATimestamp()
+          Timer.getTimestamp()
               - SimulatedArena.getSimulationDt().in(Seconds)
                   * (SimulatedArena.getSimulationDt().in(Seconds) - i),
           swerveDriveSimulation.gyroSimulation.getCachedGyroReadings()[i],
@@ -281,28 +281,25 @@ public class SelfControlledSwerveDriveSimulation {
    *     rotation at one corner of the robot and provide a chassis speed that has only a dtheta
    *     component, the robot will rotate around that corner.
    * @param fieldCentricDrive Whether to execute field-centric drive with the provided speed.
-   * @param discretizeSpeeds Whether to apply {@link ChassisSpeeds#discretize(ChassisSpeeds,
+   * @param discretizeSpeeds Whether to apply {@link ChassisVelocities#discretize(ChassisVelocities,
    *     double)} to the provided speed.
    */
-  public void runChassisSpeeds(
-      ChassisSpeeds chassisSpeeds,
+  public void runChassisVelocities(
+      ChassisVelocities chassisSpeeds,
       Translation2d centerOfRotationMeters,
       boolean fieldCentricDrive,
       boolean discretizeSpeeds) {
     if (fieldCentricDrive) {
-      chassisSpeeds =
-          ChassisSpeeds.fromFieldRelativeSpeeds(
-              chassisSpeeds, getOdometryEstimatedPose().getRotation());
+      chassisSpeeds = chassisSpeeds.toRobotRelative(getOdometryEstimatedPose().getRotation());
     }
     if (discretizeSpeeds) {
       chassisSpeeds =
-          ChassisSpeeds.discretize(
-              chassisSpeeds,
+          chassisSpeeds.discretize(
               SimulatedArena.getSimulationDt().in(Seconds)
                   * SimulatedArena.getSimulationSubTicksIn1Period());
     }
-    final SwerveModuleState[] setPoints =
-        kinematics.toSwerveModuleStates(chassisSpeeds, centerOfRotationMeters);
+    final SwerveModuleVelocity[] setPoints =
+        kinematics.toSwerveModuleVelocities(chassisSpeeds, centerOfRotationMeters);
     runSwerveStates(setPoints);
   }
 
@@ -313,9 +310,9 @@ public class SelfControlledSwerveDriveSimulation {
    *
    * <p>Runs the specified module states on the modules.
    *
-   * @param setPoints an array of {@link SwerveModuleState} yielding the requested states
+   * @param setPoints an array of {@link SwerveModuleVelocity} yielding the requested states
    */
-  public void runSwerveStates(SwerveModuleState[] setPoints) {
+  public void runSwerveStates(SwerveModuleVelocity[] setPoints) {
     for (int i = 0; i < moduleSimulations.length; i++)
       setPointsOptimized[i] = moduleSimulations[i].optimizeAndRunModuleState(setPoints[i]);
   }
@@ -329,10 +326,10 @@ public class SelfControlledSwerveDriveSimulation {
    *
    * @return The actual measured swerve states of the simulated swerve.
    */
-  public SwerveModuleState[] getMeasuredStates() {
+  public SwerveModuleVelocity[] getMeasuredStates() {
     return Arrays.stream(moduleSimulations)
         .map(SelfControlledModuleSimulation::getMeasuredState)
-        .toArray(SwerveModuleState[]::new);
+        .toArray(SwerveModuleVelocity[]::new);
   }
 
   /**
@@ -341,17 +338,17 @@ public class SelfControlledSwerveDriveSimulation {
    * <h2>Obtain the optimized SETPOINTS of the swerve.</h2>
    *
    * <p>The setpoints are calculated using {@link
-   * SwerveDriveKinematics#toSwerveModuleStates(ChassisSpeeds)} in the most recent call to {@link
-   * #runChassisSpeeds(ChassisSpeeds, Translation2d, boolean, boolean)}.
+   * SwerveDriveKinematics#toSwerveModuleVelocities(ChassisVelocities)} in the most recent call to
+   * {@link #runChassisVelocities(ChassisVelocities, Translation2d, boolean, boolean)}.
    *
-   * <p>The setpoints are optimized using {@link SwerveModuleState#optimize(SwerveModuleState,
+   * <p>The setpoints are optimized using {@link SwerveModuleVelocity#optimize(SwerveModuleVelocity,
    * Rotation2d)}.
    *
    * <p>The order of the swerve modules is: front-left, front-right, back-left, back-right.
    *
    * @return The optimized setpoints of the swerve, calculated during the last chassis speed run.
    */
-  public SwerveModuleState[] getSetPointsOptimized() {
+  public SwerveModuleVelocity[] getSetPointsOptimized() {
     return setPointsOptimized;
   }
 
@@ -366,10 +363,9 @@ public class SelfControlledSwerveDriveSimulation {
    *     measurement.
    * @return The measured chassis speeds, <strong>field-relative</strong>.
    */
-  public ChassisSpeeds getMeasuredSpeedsFieldRelative(boolean useGyroForAngularVelocity) {
-    ChassisSpeeds speeds = getMeasuredSpeedsRobotRelative(useGyroForAngularVelocity);
-    speeds =
-        ChassisSpeeds.fromRobotRelativeSpeeds(speeds, getOdometryEstimatedPose().getRotation());
+  public ChassisVelocities getMeasuredSpeedsFieldRelative(boolean useGyroForAngularVelocity) {
+    ChassisVelocities speeds = getMeasuredSpeedsRobotRelative(useGyroForAngularVelocity);
+    speeds = speeds.toFieldRelative(getOdometryEstimatedPose().getRotation());
     return speeds;
   }
 
@@ -384,14 +380,14 @@ public class SelfControlledSwerveDriveSimulation {
    *     measurement.
    * @return The measured chassis speeds, <strong>robot-relative</strong>.
    */
-  public ChassisSpeeds getMeasuredSpeedsRobotRelative(boolean useGyroForAngularVelocity) {
-    final ChassisSpeeds swerveSpeeds = kinematics.toChassisSpeeds(getMeasuredStates());
-    return new ChassisSpeeds(
-        swerveSpeeds.vxMetersPerSecond,
-        swerveSpeeds.vyMetersPerSecond,
+  public ChassisVelocities getMeasuredSpeedsRobotRelative(boolean useGyroForAngularVelocity) {
+    final ChassisVelocities swerveSpeeds = kinematics.toChassisVelocities(getMeasuredStates());
+    return new ChassisVelocities(
+        swerveSpeeds.vx,
+        swerveSpeeds.vy,
         useGyroForAngularVelocity
             ? swerveDriveSimulation.gyroSimulation.getMeasuredAngularVelocity().in(RadiansPerSecond)
-            : swerveSpeeds.omegaRadiansPerSecond);
+            : swerveSpeeds.omega);
   }
 
   /**
@@ -426,12 +422,12 @@ public class SelfControlledSwerveDriveSimulation {
    * <h2>Get the ACTUAL field-relative chassis speeds of the robot.</h2>
    *
    * <p>Wraps around {@link
-   * SwerveDriveSimulation#getDriveTrainSimulatedChassisSpeedsFieldRelative()}.
+   * SwerveDriveSimulation#getDriveTrainSimulatedChassisVelocitiesFieldRelative()}.
    *
    * @return the actual chassis speeds in the simulation world, <strong>field-relative</strong>
    */
-  public ChassisSpeeds getActualSpeedsFieldRelative() {
-    return this.swerveDriveSimulation.getDriveTrainSimulatedChassisSpeedsFieldRelative();
+  public ChassisVelocities getActualSpeedsFieldRelative() {
+    return this.swerveDriveSimulation.getDriveTrainSimulatedChassisVelocitiesFieldRelative();
   }
 
   /**
@@ -440,12 +436,12 @@ public class SelfControlledSwerveDriveSimulation {
    * <h2>Get the ACTUAL robot-relative chassis speeds of the robot.</h2>
    *
    * <p>Wraps around {@link
-   * SwerveDriveSimulation#getDriveTrainSimulatedChassisSpeedsRobotRelative()}.
+   * SwerveDriveSimulation#getDriveTrainSimulatedChassisVelocitiesRobotRelative()}.
    *
    * @return the actual chassis speeds in the simulation world, <strong>robot-relative</strong>
    */
-  public ChassisSpeeds getActualSpeedsRobotRelative() {
-    return this.swerveDriveSimulation.getDriveTrainSimulatedChassisSpeedsRobotRelative();
+  public ChassisVelocities getActualSpeedsRobotRelative() {
+    return this.swerveDriveSimulation.getDriveTrainSimulatedChassisVelocitiesRobotRelative();
   }
 
   /**
@@ -517,7 +513,7 @@ public class SelfControlledSwerveDriveSimulation {
      *
      * <h2>Runs the control loops for swerve states on a simulated module.</h2>
      *
-     * <p>Optimizes the set-point using {@link SwerveModuleState#optimize(SwerveModuleState,
+     * <p>Optimizes the set-point using {@link SwerveModuleVelocity#optimize(SwerveModuleVelocity,
      * Rotation2d)}.
      *
      * <p>Executes a closed-loop control on the swerve module.
@@ -525,13 +521,13 @@ public class SelfControlledSwerveDriveSimulation {
      * @param setPoint the desired state to optimize and apply
      * @return the optimized swerve module state after control execution
      */
-    public SwerveModuleState optimizeAndRunModuleState(SwerveModuleState setPoint) {
-      setPoint.optimize(instance.getSteerAbsoluteFacing());
+    public SwerveModuleVelocity optimizeAndRunModuleState(SwerveModuleVelocity setPoint) {
+      setPoint = setPoint.optimize(instance.getSteerAbsoluteFacing());
       runModuleState(setPoint);
       return setPoint;
     }
 
-    public void runModuleState(SwerveModuleState setPoint) {
+    public void runModuleState(SwerveModuleVelocity setPoint) {
       final double
           cosProjectedSpeedMPS =
               SwerveStateProjection.project(setPoint, instance.getSteerAbsoluteFacing()),
@@ -564,7 +560,7 @@ public class SelfControlledSwerveDriveSimulation {
       steerMotor.requestVoltage(Volts.of(volts));
     }
 
-    public SwerveModuleState getMeasuredState() {
+    public SwerveModuleVelocity getMeasuredState() {
       return instance.getCurrentState();
     }
 

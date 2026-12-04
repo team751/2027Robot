@@ -6,9 +6,9 @@ import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.ParentConfiguration;
 import com.ctre.phoenix6.hardware.ParentDevice;
 import com.ctre.phoenix6.hardware.TalonFX;
-import edu.wpi.first.units.measure.*;
 import frc.robot.Robot;
 import java.util.function.Supplier;
+import org.wpilib.units.measure.*;
 
 public class CTREConfig<Device extends ParentDevice, Config extends ParentConfiguration> {
   public String name = "UNNAMED";

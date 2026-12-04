@@ -1,6 +1,6 @@
 package frc.lib;
 
-// import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+// import org.wpilib.smartdashboard.SmartDashboard;
 import java.util.ArrayList;
 import java.util.function.DoubleConsumer;
 

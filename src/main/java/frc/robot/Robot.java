@@ -2,11 +2,6 @@ package frc.robot;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.SignalLogger;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
@@ -17,6 +12,12 @@ import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.math.geometry.Rotation2d;
 
 public class Robot extends LoggedRobot {
   /** CANBus only used for climber */
@@ -64,7 +65,8 @@ public class Robot extends LoggedRobot {
     try {
       tmpControlBoard = ControlBoard.getInstance();
     } catch (Throwable t) {
-      DriverStation.reportError("ControlBoard init failed: " + t.toString(), t.getStackTrace());
+      DriverStationErrors.reportError(
+          "ControlBoard init failed: " + t.toString(), t.getStackTrace());
       // t.printStackTrace();
     }
     this.controlBoard = tmpControlBoard;
@@ -85,8 +87,7 @@ public class Robot extends LoggedRobot {
     robotContainer = new RobotContainer();
     LimelightSubsystem.getInstance().initLimsplz();
     controlBoard.isBlue =
-        !DriverStation.getAlliance().isPresent()
-            || DriverStation.getAlliance().get() != Alliance.Red;
+        !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
   }
 
   @Override
@@ -97,7 +98,7 @@ public class Robot extends LoggedRobot {
       scheduler.run();
       // Threads.setCurrentThreadPriority(false, 0);
     } catch (Throwable t) {
-      DriverStation.reportError(
+      DriverStationErrors.reportError(
           "Unhandled exception in CommandScheduler: " + t.toString(), t.getStackTrace());
       // t.printStackTrace();
     }
@@ -141,14 +142,12 @@ public class Robot extends LoggedRobot {
   public void teleopInit() {
     ShooterSubsystem.getInstance().isAuto = false;
     controlBoard.isBlue =
-        !DriverStation.getAlliance().isPresent()
-            || DriverStation.getAlliance().get() != Alliance.Red;
+        !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
     // LimelightSubsystem.getInstance();
     // ClimberSubsystem.getInstance().zeroClimber();
 
-    var rot = Rotation2d.kZero;
-    if (DriverStation.getAlliance().isPresent()
-        && DriverStation.getAlliance().get() == Alliance.Red) {
+    var rot = Rotation2d.ZERO;
+    if (MatchState.getAlliance().isPresent() && MatchState.getAlliance().get() == Alliance.RED) {
       rot = Rotation2d.k180deg;
     }
     swerve.setOperatorPerspectiveAndAdjustPose(rot);

@@ -2,13 +2,13 @@ package frc.robot.subsystems.intake;
 
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.wpilibj.DigitalInput;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.simulation.DIOSim;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.hardware.discrete.DigitalInput;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.simulation.DIOSim;
+import org.wpilib.system.Timer;
 
 public class ExtenderSubsystem extends SubsystemBase {
   private static ExtenderSubsystem instance;
@@ -67,8 +67,10 @@ public class ExtenderSubsystem extends SubsystemBase {
   public void periodic() {
     double motorOutput = 0;
     switch (state) {
-      case EXTENDING -> motorOutput =
-          Math.max(-6.0, Math.min(6.0, calculateMotorControl(IntakeConstants.extenderLength + 7)));
+      case EXTENDING ->
+          motorOutput =
+              Math.max(
+                  -6.0, Math.min(6.0, calculateMotorControl(IntakeConstants.extenderLength + 7)));
       case RETRACTING -> motorOutput = Math.max(-5.0, Math.min(5.0, calculateMotorControl(-7)));
       case EXTENDED, RETRACTED -> motorOutput = 0;
       case JIGGLE_IN -> motorOutput = -1.5;
@@ -158,10 +160,10 @@ public class ExtenderSubsystem extends SubsystemBase {
   public void simulationPeriodic() {
     // Track when the state last changed so we can simulate mechanical travel time
     if (state != lastSimState) {
-      simStateChangedTime = Timer.getFPGATimestamp();
+      simStateChangedTime = Timer.getTimestamp();
       lastSimState = state;
     }
-    double elapsed = Timer.getFPGATimestamp() - simStateChangedTime;
+    double elapsed = Timer.getTimestamp() - simStateChangedTime;
 
     // After SIM_TRAVEL_TIME has passed, "press" the appropriate limit switches.
     // periodic() reads these via isExtended()/isRetracted() and advances the state machine.

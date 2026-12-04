@@ -1,13 +1,13 @@
 package frc.robot.subsystems;
 
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-// import frc.robot.subsystems.climber.ClimberSubsystem;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.subsystems.intake.ExtenderSubsystem;
 import frc.robot.subsystems.intake.IntakeSubsystem;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
 import frc.robot.subsystems.transfer.TransferSubsystem;
+import org.wpilib.command2.SubsystemBase;
+// import frc.robot.subsystems.climber.ClimberSubsystem;
+import org.wpilib.system.RobotController;
 
 // import frc.robot.subsystems.intake.IntakeSubsystem;
 
@@ -44,7 +44,7 @@ public class Superstructure extends SubsystemBase {
 
   @Override
   public void periodic() {
-    double time = RobotController.getFPGATime();
+    double time = RobotController.getTime(); // 2027: getFPGATime() is gone; getTime() is a long
     // SmartDashboard.putNumber("Superstructure/loopCycleTime", time - lastFPGATimestamp);
     lastFPGATimestamp = time;
 

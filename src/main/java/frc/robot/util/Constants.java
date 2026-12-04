@@ -1,7 +1,5 @@
 package frc.robot.util;
 
-import edu.wpi.first.hal.HAL;
-
 /* Motor ID System:
  * Swerve motors are ID'd 0-2, 10-40 (10, 11, 12 or 30,31,32), starting from the Front Left and going clockwise around
  *
@@ -74,8 +72,6 @@ public class Constants {
     // @SuppressWarnings("DeprecatedIsStillUsed")
     // @Deprecated
     // public static final String drivebus = "Drivebus";
-
-    public static final boolean disableHAL = !HAL.initialize(500, 0);
   }
 
   public static class VisionConstants {

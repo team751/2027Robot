@@ -1,8 +1,8 @@
 package frc.robot.commands;
 
-import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.intake.ExtenderSubsystem;
 import frc.robot.subsystems.intake.IntakeSubsystem;
+import org.wpilib.command2.Command;
 
 public class IntakeCommand extends Command {
   private final IntakeSubsystem intake;

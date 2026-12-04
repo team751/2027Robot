@@ -1,7 +1,8 @@
 package frc.robot.util;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
+import org.wpilib.driverstation.RobotState;
 
 /**
  * Tracks when our alliance's hub is active during teleop.
@@ -29,32 +30,32 @@ public final class HubShift {
    * mode, otherwise getMatchTime() is -1) and game data received.
    */
   public static boolean isKnown() {
-    return DriverStation.isTeleop()
-        && DriverStation.getMatchTime() >= 0
+    return RobotState.isTeleop()
+        && MatchState.getMatchTime() >= 0
         && getInactiveFirstAlliance() != null;
   }
 
   /** True if our hub is active right now. Assumes active when shifts aren't known. */
   public static boolean isOurHubActive() {
     if (!isKnown()) return true;
-    return isActiveAt(DriverStation.getMatchTime());
+    return isActiveAt(MatchState.getMatchTime());
   }
 
   /** True during the last 30 seconds of teleop. */
   public static boolean isEndgame() {
-    double time = DriverStation.getMatchTime();
-    return DriverStation.isTeleop() && time >= 0 && time <= ENDGAME_START;
+    double time = MatchState.getMatchTime();
+    return RobotState.isTeleop() && time >= 0 && time <= ENDGAME_START;
   }
 
   /** Seconds left in endgame, or 0 when not in endgame. */
   public static double getEndgameSecondsLeft() {
-    return isEndgame() ? DriverStation.getMatchTime() : 0.0;
+    return isEndgame() ? MatchState.getMatchTime() : 0.0;
   }
 
   /** Seconds until our hub becomes active, or 0 if it's active now (or unknown). */
   public static double getSecondsUntilActive() {
     if (!isKnown()) return 0.0;
-    double time = DriverStation.getMatchTime();
+    double time = MatchState.getMatchTime();
     if (isActiveAt(time)) return 0.0;
     for (double boundary : BOUNDARIES) {
       if (boundary < time && isActiveAt(boundary - 0.01)) return time - boundary;
@@ -65,7 +66,7 @@ public final class HubShift {
   /** Seconds until our hub goes inactive (or the match ends), or 0 if it's inactive now. */
   public static double getSecondsLeftActive() {
     if (!isKnown()) return 0.0;
-    double time = DriverStation.getMatchTime();
+    double time = MatchState.getMatchTime();
     if (!isActiveAt(time)) return 0.0;
     for (double boundary : BOUNDARIES) {
       if (boundary < time && !isActiveAt(boundary - 0.01)) return time - boundary;
@@ -85,16 +86,16 @@ public final class HubShift {
 
   /** The alliance whose hub goes inactive first, from FMS game data. Null if not sent yet. */
   private static Alliance getInactiveFirstAlliance() {
-    String gameData = DriverStation.getGameSpecificMessage();
+    String gameData = MatchState.getGameData().orElse("");
     if (gameData.isEmpty()) return null;
     return switch (gameData.charAt(0)) {
-      case 'R' -> Alliance.Red;
-      case 'B' -> Alliance.Blue;
+      case 'R' -> Alliance.RED;
+      case 'B' -> Alliance.BLUE;
       default -> null;
     };
   }
 
   private static Alliance getOurAlliance() {
-    return DriverStation.getAlliance().orElse(Alliance.Blue);
+    return MatchState.getAlliance().orElse(Alliance.BLUE);
   }
 }

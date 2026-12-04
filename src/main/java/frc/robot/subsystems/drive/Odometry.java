@@ -1,21 +1,21 @@
 package frc.robot.subsystems.drive;
 
 import com.ctre.phoenix6.Utils;
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructArrayPublisher;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.Field2d;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.subsystems.vision.LimelightConstants;
 import frc.robot.subsystems.vision.LimelightSubsystem;
 import frc.robot.util.Dashboard;
 import frc.robot.util.LimelightHelpers;
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.networktables.NetworkTableInstance;
+import org.wpilib.networktables.StructArrayPublisher;
+import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.system.Timer;
 
 /* Rough overview of what Odometry.java does and how it works.
  * Odometry tells the driver where the robot is at all times.
@@ -56,7 +56,7 @@ public class Odometry extends SubsystemBase {
   private int sideStableCount = 0;
 
   // Last time either camera had a valid estimate, for the "vision lost" timer
-  private double lastVisionTime = Timer.getFPGATimestamp();
+  private double lastVisionTime = Timer.getTimestamp();
 
   // Raw Limelight poses (what each camera sees, before fusion) for AdvantageScope / logs
   private final StructArrayPublisher<Pose2d> frontVisionPosePub =
@@ -81,7 +81,7 @@ public class Odometry extends SubsystemBase {
 
   /** Seconds since either camera last had a valid estimate. ~0 while vision is working. */
   public double getSecondsWithoutVision() {
-    return Timer.getFPGATimestamp() - lastVisionTime;
+    return Timer.getTimestamp() - lastVisionTime;
   }
 
   public Pose2d getPose() {
@@ -186,7 +186,7 @@ public class Odometry extends SubsystemBase {
     logRawVisionPose("Vision/Side", sideEstimate);
 
     if (isValidEstimate(frontEstimate) || isValidEstimate(sideEstimate)) {
-      lastVisionTime = Timer.getFPGATimestamp();
+      lastVisionTime = Timer.getTimestamp();
     }
     Dashboard.putNumber("Vision/Seconds Lost", getSecondsWithoutVision());
 

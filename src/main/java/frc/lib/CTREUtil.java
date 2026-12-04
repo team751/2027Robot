@@ -3,8 +3,8 @@ package frc.lib;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.configs.*;
 import com.ctre.phoenix6.hardware.*;
-import edu.wpi.first.wpilibj.DriverStation;
 import java.util.function.Supplier;
+import org.wpilib.driverstation.DriverStationErrors;
 
 public class CTREUtil {
   public static StatusCode tryUntilOK(Supplier<StatusCode> function, int deviceId) {
@@ -15,7 +15,7 @@ public class CTREUtil {
       if (statusCode == StatusCode.OK) break;
     }
     if (statusCode != StatusCode.OK) {
-      DriverStation.reportError(
+      DriverStationErrors.reportError(
           "Error calling " + function + " on ctre device id " + deviceId + ": " + statusCode, true);
     }
     return statusCode;

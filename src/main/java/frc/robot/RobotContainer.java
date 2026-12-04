@@ -6,21 +6,20 @@ package frc.robot;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.InstantCommand;
-import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
-import edu.wpi.first.wpilibj2.command.RunCommand;
-import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import frc.robot.commands.JiggleCommand;
 import frc.robot.subsystems.intake.ExtenderSubsystem;
 import frc.robot.subsystems.intake.IntakeSubsystem;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
 import frc.robot.subsystems.transfer.TransferSubsystem;
-import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
+import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.InstantCommand;
+import org.wpilib.command2.ParallelCommandGroup;
+import org.wpilib.command2.RunCommand;
+import org.wpilib.command2.SequentialCommandGroup;
 
 public class RobotContainer {
-  private final LoggedDashboardChooser<Command> autoChooser;
+  private final LoggedNetworkChooser<Command> autoChooser;
 
   public RobotContainer() {
     // COMMANDS FOR NAMED COMMANDS
@@ -110,16 +109,16 @@ public class RobotContainer {
     NamedCommands.registerCommand("Transfer", transfer);
     NamedCommands.registerCommand("StopTransfer", stopTransfer);
 
-    // TODO(2027): SendableChooser is removed in WPILib 2027 and replaced by Selectable (team
-    // decision: use Selectable). Not converted yet because the exact Selectable API, and what
-    // PathPlanner's 2027 AutoBuilder.buildAutoChooser() returns, are unverified. Replace this
-    // chooser (and getAutonomousCommand below) once those are confirmed on the 2027 branches.
-    // LoggedDashboardChooser wraps the normal SendableChooser: it still shows up on the
-    // dashboard exactly the same, but the selected auto name is now recorded to the log too.
-    autoChooser = new LoggedDashboardChooser<>("Auto Chooser", AutoBuilder.buildAutoChooser());
+    // WPILib 2027 replaced SendableChooser with Selectable. PathPlanner 2027's
+    // AutoBuilder.buildAutoChooser() returns a Selectable<Command>, and AdvantageKit 27's
+    // LoggedNetworkChooser (which replaced LoggedDashboardChooser) wraps it, so the selected auto
+    // is still recorded to the log. TODO(2027): check how the chooser shows up in Elastic; alpha
+    // 8's
+    // Selectable compatibility shim is planned to be removed before kickoff.
+    autoChooser = new LoggedNetworkChooser<>("Auto Chooser", AutoBuilder.buildAutoChooser());
 
     configureBindings();
-    DriverStation.silenceJoystickConnectionWarning(true);
+    // DriverStation.silenceJoystickConnectionWarning was removed in WPILib 2027.
   }
 
   private void configureBindings() {}
