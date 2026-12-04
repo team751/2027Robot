@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 ./gradlew build              # Full build (compile + tests)
-./gradlew deploy             # Deploy to RoboRIO (must be connected via USB/Wi-Fi/Ethernet)
+./gradlew deploy             # Deploy to Systemcore (team 751, default Systemcore host name)
 ./gradlew simulateJava       # Run simulation with MapleSim physics + Sim GUI
 ./gradlew test               # Run JUnit 5 tests (src/test/java exists but is empty)
 ./gradlew test --tests 'frc.robot.SomeTest'   # Run a single test class
@@ -14,17 +14,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew replayWatch        # AdvantageKit log replay (custom JavaExec task in build.gradle)
 ```
 
-CI runs on Java 17 for every push/PR: `build.yml` runs `./gradlew build` and `spotless.yml` runs `./gradlew spotlessCheck`. Both need Java 25 once the 2027 import lands.
+Requires **Java 25** (WPILib 2027 alpha 8 ships it; Gradle 9.4.1). Running Gradle on any other JDK fails before compiling. CI runs on Java 25 for every push/PR: `build.yml` runs `./gradlew build` and `spotless.yml` runs `./gradlew spotlessCheck`. `spotlessApply` is not wired into the build, so run it before pushing.
 
 ### Repo status: 2027 robot, seeded from the 2026 robot
 
-This repo (`main`/`dev`) is Team 751's **2027** robot. Its initial commit copies the 2026 robot after it was ported to a WPILib 2027 alpha 8 framework (Systemcore only). That framework is **uncompiled and untested**. `build.gradle`, `settings.gradle` and `.wpilib/` still target 2026.2.1 / Java 17 on purpose, because the 2027 importer regenerates them. Read `UPGRADE_2027.md` before touching build files or WPILib imports, and `grep -rn "TODO(2027)" src` for the guesses. Don't "fix" `edu.wpi.first` imports or vendordeps by hand.
+This repo is Team 751's **2027** robot, seeded from the 2026 robot code. It has been imported to **WPILib 2027 alpha 8 (Systemcore only)** and **compiles**, but has not run on a Systemcore or in sim yet. The import followed the VS Code importer's own steps (2027 Gradle templates plus its `java_replacements.json` package/API rename table), then the remaining API changes were fixed by hand against the 2027 jars. `UPGRADE_2027.md` has the history and open items, and `grep -rn "TODO(2027)" src` finds the spots that still need checking on hardware. WPILib packages are now `org.wpilib.*`, and the kinematics types are velocities (`ChassisVelocities`, `SwerveModuleVelocity`). `SwerveModuleVelocity.optimize()` returns a new value instead of mutating.
 
 **Most mechanism code is 2026 (REBUILT) carryover**, not the 2027 robot: shooter/intake/extender/transfer, their commands, `HubShift`, the game elements in `FieldConstants`, the hub auto-aim and trench-align in `ControlBoard`, PathPlanner paths/autos, the AprilTag JSONs, and maple-sim's `seasonspecific/rebuilt2026` arena. The parts meant to carry over between seasons are swerve/odometry/vision, `Dashboard`, `frc.lib`, the singleton and request-state-machine patterns, the logging setup, and the sim plumbing. The sections below describe the code as it is now. Don't assume the 2026 mechanisms reflect the 2027 design.
 
 ## Architecture Overview
 
-Java 17, WPILib 2026.2.1 (pending 2027 import), CTRE Phoenix 6 swerve drive, AdvantageKit logging (`Robot extends LoggedRobot`).
+Java 25, WPILib 2027.0.0-alpha-8 (Systemcore), CTRE Phoenix 6 swerve drive, AdvantageKit logging (`Robot extends LoggedRobot`).
 
 ### System Diagram
 
@@ -178,7 +178,7 @@ Dual TalonFX motors (top/bottom). States: IDLE/TRANSFER/REVERSE. VoltageOut cont
 
 ### Drive Request Config
 
-Field-centric with 5% translation deadband, 10% rotation deadband, OpenLoopVoltage drive, Position steer, DesaturateWheelSpeeds, OperatorPerspective.
+Field-centric with 5% translation deadband, 10% rotation deadband, OpenLoopVoltage drive, Position steer, DesaturateWheelVelocities, OperatorPerspective.
 
 ## Hub Shift Tracking (`util/HubShift.java`)
 
@@ -195,7 +195,7 @@ WPILib Blue-origin coordinates: origin at bottom-right of Blue wall, +X toward R
 
 ## Autonomous
 
-PathPlanner-based. AutoBuilder configured in `SwerveSubsystem` constructor. `RobotContainer.java` registers named commands for use in PathPlanner autos: `Shoot`/`StopShoot`, `Jiggle`/`StopJiggle`, `Intake`/`StopIntake`, `Spit`/`StopSpit`, `Retract`, `Transfer`/`StopTransfer`. The auto chooser is `AutoBuilder.buildAutoChooser()` wrapped in AdvantageKit's `LoggedDashboardChooser`. It lists every `.auto` in `src/main/deploy/pathplanner/autos/` (the `disabled/` subfolder holds retired autos), so new autos need no code changes. Robot mass/MOI/gearing for PathPlanner live in `src/main/deploy/pathplanner/settings.json`.
+PathPlanner-based. AutoBuilder configured in `SwerveSubsystem` constructor. `RobotContainer.java` registers named commands for use in PathPlanner autos: `Shoot`/`StopShoot`, `Jiggle`/`StopJiggle`, `Intake`/`StopIntake`, `Spit`/`StopSpit`, `Retract`, `Transfer`/`StopTransfer`. The auto chooser is `AutoBuilder.buildAutoChooser()` wrapped in AdvantageKit's `LoggedNetworkChooser`. In 2027 that builder returns a `Selectable<Command>`, since `SendableChooser` is gone. It lists every `.auto` in `src/main/deploy/pathplanner/autos/` (the `disabled/` subfolder holds retired autos), so new autos need no code changes. Robot mass/MOI/gearing for PathPlanner live in `src/main/deploy/pathplanner/settings.json`.
 
 ### Mirroring Autos
 
@@ -251,11 +251,13 @@ To mirror an auto for the opposite side of the field, create **new** path files 
 
 IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loop via `Notifier`). Includes full arena simulation with game pieces (`RebuiltFuelOnField`), `SwerveDriveSimulation`, and `IntakeSimulation`. Run with `./gradlew simulateJava`. Connect AdvantageScope to `localhost` for 3D viz. Vision returns null in sim.
 
-**maple-sim is in the build twice.** A partial *source copy* lives in `src/main/java/org/ironmaple/` (edited so it goes through `Dashboard`, and with `SimulatedArena` hard-wired to `Arena2026Rebuilt`), and `vendordeps/maple-sim.json` (0.4.0-beta) supplies the rest. The source copy shadows the jar's classes of the same name, but it still needs the jar, for example `IntakeSimulation` imports `seasonspecific.reefscape2025.ReefscapeCoralAlgaeStack` from it. Change maple-sim behavior in the source copy, and keep the vendordep until that dependency is gone.
+**maple-sim is vendored as source only.** `src/main/java/org/ironmaple/` is a partial copy of maple-sim, edited to go through `Dashboard`, with `SimulatedArena` hard-wired to `Arena2026Rebuilt`, and ported to 2027 by hand. The maple-sim vendordep was removed because it has no 2027 build. Its physics dependency, dyn4j, is declared directly in `build.gradle`. Change sim behavior in the source copy.
 
 ## Vendordeps
 
-`vendordeps/` contains REVLib, PhotonLib and YALL, but no code imports `com.revrobotics`, `org.photonvision` or YALL. They only add load to the 2027 import. Libraries actually used: Phoenix 6, AdvantageKit, PathPlannerLib, WPILib New Commands and maple-sim.
+All from WPILib's `vendor-json-repo` `2027_alpha7` folder (alpha 8 uses alpha 7 vendordeps): Phoenix 6 `26.70.0-alpha-2` (needs device firmware 26.70.x), AdvantageKit `27.0.0-alpha-7`, PathPlannerLib `2027.0.0-alpha-4.1`, and WPILib's `CommandsV2`. `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-autolog` annotation processor, so keep that filename. Jackson (for `LimelightHelpers`) and dyn4j are plain Maven Central dependencies in `build.gradle`.
+
+**Vision is on a stopgap.** YALL has no 2027 build, so `LimelightSubsystem` now sends camera offsets with `LimelightHelpers.setCameraPose_RobotSpace`, which writes the same NetworkTables key. Limelight's 2027 library is **LimelightLib 2** (new vendordep and API). Moving to it means reworking the vision → `Odometry` fusion. REVLib and PhotonLib were removed because nothing used them.
 
 ## Utility Classes (`frc.lib`)
 

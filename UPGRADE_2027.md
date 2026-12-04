@@ -1,5 +1,19 @@
 # WPILib 2027 upgrade framework (alpha 8, Systemcore only)
 
+> **Update (2026-12-04, branch `2027-import`): the import is done and `./gradlew build` passes on
+> Java 25.** It followed the VS Code importer's own steps (2027 Gradle templates plus
+> `java_replacements.json`), not the GUI. Then:
+> - **Vendordeps:** replaced from `vendor-json-repo/2027_alpha7` (Phoenix 6 26.70.0-alpha-2,
+>   AdvantageKit 27.0.0-alpha-7, PathPlannerLib 2027.0.0-alpha-4.1). Removed REVLib and PhotonLib
+>   (unused), maple-sim (no 2027 build; the source copy now stands alone, with dyn4j from Maven
+>   Central) and YALL (no 2027 build; replaced with `LimelightHelpers`).
+> - **Build:** re-applied akit-autolog, `replayWatch` and Spotless (now 8.6.0) to `build.gradle`.
+> - **Resolved below:** "Still to do" item 2 (chooser is now `LoggedNetworkChooser` over PathPlanner's
+>   `Selectable<Command>`) and item 7 (velocity renames). The `Field2d` part of item 1 is done
+>   (`Telemetry.log`).
+>
+> Still open: everything that needs a running robot. Search `TODO(2027)` in `src`.
+
 **Status: framework only. Nothing here has been compiled or tested against WPILib 2027.**
 It was prepared without a Windows 11 machine, a 2027 toolchain, or access to the 2027 Maven
 repositories. The team agreed it does not have to build yet. Every spot that is a guess is marked
