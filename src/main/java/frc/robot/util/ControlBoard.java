@@ -9,7 +9,6 @@ import frc.robot.commands.JiggleCommand;
 import frc.robot.commands.ShootCommand;
 import frc.robot.commands.SimpleUnstuck;
 import frc.robot.commands.SpitCommand;
-import frc.robot.subsystems.Superstructure;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveConstants;
 import frc.robot.subsystems.drive.SwerveSubsystem;
@@ -78,9 +77,6 @@ public class ControlBoard {
       return port;
     }
   }
-
-  /* Subsystems */
-  private final Superstructure superstructure = Superstructure.getInstance();
 
   private final SwerveRequest.FieldCentric driveRequest =
       new SwerveRequest.FieldCentric()
