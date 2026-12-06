@@ -117,10 +117,10 @@ public abstract class SimulatedArena {
       throw new IllegalStateException(
           "MapleSim is running on a real robot! (If you would actually want that, set SimulatedArena.ALLOW_CREATION_ON_REAL_ROBOT to true).");
 
-    // TODO(2027): default to the 2027 arena once maple-sim releases it or like vibecode own thing IDK
+    // TODO(2027): default to the 2027 arena once maple-sim releases it or like vibecode own thing
+    // IDK
     if (instance == null)
-      throw new IllegalStateException(
-          "No simulation arena: the 2026 arena was removed");
+      throw new IllegalStateException("No simulation arena: the 2026 arena was removed");
 
     return instance;
   }

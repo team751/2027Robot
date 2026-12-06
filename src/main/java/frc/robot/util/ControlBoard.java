@@ -1,6 +1,5 @@
 package frc.robot.util;
 
-import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.lib.PS5Controller;
