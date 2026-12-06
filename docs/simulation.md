@@ -45,7 +45,6 @@ This starts:
 - `DriveState/Timestamp` - Odometry timestamp
 - `DriveState/OdometryFrequency` - Odometry update frequency
 - `Field/robotPose` - Robot pose as double array [x, y, deg]
-- `FieldSimulation/Fuel` - Game piece positions (Pose3d array)
 
 ## Architecture
 
@@ -58,8 +57,7 @@ SwerveSubsystem constructor
        │    ├─ Builds DriveTrainSimulationConfig (mass, bumpers, gyro, modules)
        │    ├─ Creates SwerveDriveSimulation (physics body)
        │    ├─ Creates IntakeSimulation (game piece pickup)
-       │    ├─ Registers with SimulatedArena
-       │    └─ Adds sample game piece (Fuel at 1,1)
+       │    └─ Registers with SimulatedArena
        └─ Starts Notifier at 200Hz → calls simDrivetrain.update()
 ```
 
@@ -120,7 +118,6 @@ Publishes simulation telemetry to NetworkTables for AdvantageScope visualization
 - Drive state (pose, speeds, module states/targets/positions)
 - Field2d robot position
 - Mechanism2d module visualizations (speed/direction per module)
-- Game piece positions (`FieldSimulation/Fuel`)
 - SignalLogger data for CTRE's signal logging
 
 Only active in simulation (registered in `ControlBoard.tryInit()` when `Utils.isSimulation()` is true).
@@ -185,15 +182,9 @@ Simulates game piece collection through contact detection:
 - Can hold up to 30 game pieces
 - `startIntake()` / `stopIntake()` to enable/disable collection
 
-#### Season-Specific: 2026 REBUILT
+#### Arena
 
-**File**: `org/ironmaple/simulation/seasonspecific/rebuilt2026/`
-
-- `Arena2026Rebuilt.java` - Field layout with obstacles, hubs, outposts
-- `RebuiltFuelOnField.java` - Fuel game piece physics (on the ground)
-- `RebuiltFuelOnFly.java` - Fuel game piece in the air (projectile)
-- `RebuiltHub.java` - Hub scoring target
-- `RebuiltOutpost.java` - Human player station
+The 2026 REBUILT arena was removed. Until maple-sim releases its 2027 arena, `SimulatedArena.getInstance()` throws, so the drivetrain sim won't start.
 
 #### Motor Simulation
 
@@ -227,8 +218,7 @@ Pre-configured "Commercial Off-The-Shelf" hardware models:
 
 1. **Robot doesn't move in sim**: Make sure you're in "Teleoperated" or "Autonomous" mode in the Sim GUI
 2. **Robot spins wildly**: Steer PID might need simulation-specific tuning (handled by `regulateModuleConstantsForSimulation()`)
-3. **No game pieces visible**: Check AdvantageScope's 3D field tab and ensure `FieldSimulation/Fuel` is being published
-4. **Incorrect starting position**: The simulated robot starts at (3, 3) by default. Use `resetPose()` to change it.
+3. **Incorrect starting position**: The simulated robot starts at (3, 3) by default. Use `resetPose()` to change it.
 
 ### Limitations
 

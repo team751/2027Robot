@@ -16,7 +16,6 @@ import org.ironmaple.simulation.gamepieces.GamePiece;
 import org.ironmaple.simulation.gamepieces.GamePieceOnFieldSimulation;
 import org.ironmaple.simulation.gamepieces.GamePieceProjectile;
 import org.ironmaple.simulation.motorsims.SimulatedBattery;
-import org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt;
 import org.ironmaple.utils.mathutils.GeometryConvertor;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.RobotState;
@@ -118,8 +117,10 @@ public abstract class SimulatedArena {
       throw new IllegalStateException(
           "MapleSim is running on a real robot! (If you would actually want that, set SimulatedArena.ALLOW_CREATION_ON_REAL_ROBOT to true).");
 
+    // TODO(2027): default to the 2027 arena once maple-sim releases it or like vibecode own thing IDK
     if (instance == null)
-      instance = new org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt();
+      throw new IllegalStateException(
+          "No simulation arena: the 2026 arena was removed");
 
     return instance;
   }
@@ -138,7 +139,6 @@ public abstract class SimulatedArena {
    * @param newInstance the new simulation arena instance to override the current one
    */
   public static void overrideInstance(SimulatedArena newInstance) {
-    if (instance != null) instance = new Arena2026Rebuilt();
     instance = newInstance;
   }
 

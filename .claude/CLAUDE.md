@@ -20,7 +20,7 @@ Requires **Java 25** (WPILib 2027 alpha 8 ships it; Gradle 9.4.1). Running Gradl
 
 This repo is Team 751's **2027** robot, seeded from the 2026 robot code. It has been imported to **WPILib 2027 alpha 8 (Systemcore only)** and **compiles**, but has not run on a Systemcore or in sim yet. The import followed the VS Code importer's own steps (2027 Gradle templates plus its `java_replacements.json` package/API rename table), then the remaining API changes were fixed by hand against the 2027 jars. `UPGRADE_2027.md` has the history and open items, and `grep -rn "TODO(2027)" src` finds the spots that still need checking on hardware. WPILib packages are now `org.wpilib.*`, and the kinematics types are velocities (`ChassisVelocities`, `SwerveModuleVelocity`). `SwerveModuleVelocity.optimize()` returns a new value instead of mutating.
 
-**Most mechanism code is 2026 (REBUILT) carryover**, not the 2027 robot: shooter/intake/extender/transfer, their commands, `HubShift`, the game elements in `FieldConstants`, the hub auto-aim and trench-align in `ControlBoard`, PathPlanner paths/autos, the AprilTag JSONs, and maple-sim's `seasonspecific/rebuilt2026` arena. The parts meant to carry over between seasons are swerve/odometry/vision, `Dashboard`, `frc.lib`, the singleton and request-state-machine patterns, the logging setup, and the sim plumbing. The sections below describe the code as it is now. Don't assume the 2026 mechanisms reflect the 2027 design.
+**Most mechanism code is 2026 (REBUILT) carryover**, not the 2027 robot: shooter/intake/extender/transfer, their commands, `HubShift`, the game elements in `FieldConstants`, the hub auto-aim and trench-align in `ControlBoard`, PathPlanner paths/autos, and the AprilTag JSONs. The parts meant to carry over between seasons are swerve/odometry/vision, `Dashboard`, `frc.lib`, the singleton and request-state-machine patterns, the logging setup, and the sim plumbing. The sections below describe the code as it is now. Don't assume the 2026 mechanisms reflect the 2027 design.
 
 ## Architecture Overview
 
@@ -249,9 +249,9 @@ To mirror an auto for the opposite side of the field, create **new** path files 
 
 ## Simulation
 
-IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loop via `Notifier`). Includes full arena simulation with game pieces (`RebuiltFuelOnField`), `SwerveDriveSimulation`, and `IntakeSimulation`. Run with `./gradlew simulateJava`. Connect AdvantageScope to `localhost` for 3D viz. Vision returns null in sim.
+IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loop via `Notifier`). Includes `SwerveDriveSimulation` and `IntakeSimulation`. The 2026 REBUILT arena (`seasonspecific/rebuilt2026`) was removed, and there is no arena until maple-sim releases its 2027 one: `SimulatedArena.getInstance()` throws, so the drivetrain sim won't start. Run with `./gradlew simulateJava`. Connect AdvantageScope to `localhost` for 3D viz. Vision returns null in sim.
 
-**maple-sim is vendored as source only.** `src/main/java/org/ironmaple/` is a partial copy of maple-sim, edited to go through `Dashboard`, with `SimulatedArena` hard-wired to `Arena2026Rebuilt`, and ported to 2027 by hand. The maple-sim vendordep was removed because it has no 2027 build. Its physics dependency, dyn4j, is declared directly in `build.gradle`. Change sim behavior in the source copy.
+**maple-sim is vendored as source only.** `src/main/java/org/ironmaple/` is a partial copy of maple-sim, edited to go through `Dashboard`, with the 2026 arena removed, and ported to 2027 by hand. The maple-sim vendordep was removed because it has no 2027 build. Its physics dependency, dyn4j, is declared directly in `build.gradle`. Change sim behavior in the source copy.
 
 ## Vendordeps
 

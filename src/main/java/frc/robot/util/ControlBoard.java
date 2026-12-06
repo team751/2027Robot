@@ -15,7 +15,6 @@ import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.subsystems.intake.ExtenderSubsystem;
 import frc.robot.subsystems.intake.IntakeSubsystem;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
-import frc.robot.subsystems.simulation.MapSimSwerveTelemetry;
 import frc.robot.subsystems.transfer.TransferSubsystem;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.Command;
@@ -99,8 +98,6 @@ public class ControlBoard {
       configureBindings(ControllerPreset.DRIVER, driver);
 
       drive.setDefaultCommand(drive.applyRequest(this::getDriverRequest));
-      if (Utils.isSimulation())
-        drive.registerTelemetry(new MapSimSwerveTelemetry(SwerveConstants.maxSpeed)::telemeterize);
       System.out.println("Driver Initialized");
     }
 

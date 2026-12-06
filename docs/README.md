@@ -83,7 +83,6 @@ src/main/java/
       drivesims/                  # Drive train simulation
       gamepieces/                 # Game piece physics
       motorsims/                  # Motor simulation
-      seasonspecific/rebuilt2026/  # 2026 field elements
     utils/                        # Math and field mirroring utilities
 
 src/main/deploy/

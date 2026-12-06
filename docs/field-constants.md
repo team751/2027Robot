@@ -219,7 +219,7 @@ Pose2d scoringPosition = new Pose2d(
 
 ### In Simulation
 
-The `Arena2026Rebuilt` simulation class uses similar field constants to create physics obstacles for the simulated field.
+The 2026 `Arena2026Rebuilt` simulation arena was removed; maple-sim's 2027 arena will replace it.
 
 ## Dependencies
 

@@ -28,7 +28,6 @@ import org.ironmaple.simulation.drivesims.configs.DriveTrainSimulationConfig;
 import org.ironmaple.simulation.drivesims.configs.SwerveModuleSimulationConfig;
 import org.ironmaple.simulation.motorsims.SimulatedBattery;
 import org.ironmaple.simulation.motorsims.SimulatedMotorController;
-import org.ironmaple.simulation.seasonspecific.rebuilt2026.RebuiltFuelOnField;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -138,8 +137,6 @@ public class MapleSimSwerveDrivetrain {
     SimulatedArena.overrideSimulationTimings(simPeriod, 1);
     SimulatedArena.getInstance().addDriveTrainSimulation(mapleSimDrive);
     SimulatedArena.getInstance().clearGamePieces();
-
-    SimulatedArena.getInstance().addGamePiece(new RebuiltFuelOnField(new Translation2d(1, 1)));
   }
 
   /**
