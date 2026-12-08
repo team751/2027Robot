@@ -4,7 +4,6 @@ import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.SignalLogger;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveSubsystem;
-import frc.robot.subsystems.shooter.ShooterSubsystem;
 import frc.robot.util.ControlBoard;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -109,7 +108,6 @@ public class Robot extends LoggedRobot {
 
   @Override
   public void autonomousInit() {
-    ShooterSubsystem.getInstance().isAuto = true;
     autonomousCommand = robotContainer.getAutonomousCommand();
     if (autonomousCommand != null) {
       CommandScheduler.getInstance().schedule(autonomousCommand);
@@ -128,7 +126,6 @@ public class Robot extends LoggedRobot {
 
   @Override
   public void teleopInit() {
-    ShooterSubsystem.getInstance().isAuto = false;
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
     // LimelightSubsystem.getInstance();
