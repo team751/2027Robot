@@ -42,6 +42,9 @@ import org.wpilib.system.Timer;
  * we see another AprilTag!
  */
 
+// PLEASE NOTE THAT THIS FILE IS A WIP AND IS NOT FINISHED. IT IS CURRENTLY IN THE PROCESS OF BEING
+// REWRITTEN, AND IS WAITING ON PHOTONVISION VENDORDEPS.
+
 public class Odometry extends SubsystemBase {
   private static Odometry instance;
   private final SwerveSubsystem drive;
