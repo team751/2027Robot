@@ -126,8 +126,7 @@ public class ShooterSubsystem extends SubsystemBase {
 
     double distanceCM = getRobotDistanceFromHub();
     return ((distanceCM - ShooterConstants.shooterDistanceCurveYIntercept)
-            / ShooterConstants.shooterDistanceCurveSlope)
-        - 1.7;
+        / ShooterConstants.shooterDistanceCurveSlope);
   }
 
   /** True when the shooter is shooting and the flywheel is within 5% of its target speed. */
