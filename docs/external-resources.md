@@ -6,7 +6,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ### WPILib (FRC Robot Framework)
 
-**Version in project: GradleRIO 2026.2.1**
+**Version in project: GradleRIO 2027.0.0-alpha-8 (Systemcore only)**
 
 | Resource | URL |
 |----------|-----|
@@ -15,20 +15,19 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 | GitHub Repository | https://github.com/wpilibsuite/allwpilib |
 | Installation Guide | https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-2/wpilib-setup.html |
 | Zero to Robot | https://docs.wpilib.org/en/stable/docs/zero-to-robot/introduction.html |
-| 2026 Changelog | https://docs.wpilib.org/en/stable/docs/yearly-overview/yearly-changelog.html |
-| 2026 Game Data | https://docs.wpilib.org/en/stable/docs/yearly-overview/2026-game-data.html |
+| Releases (2027 alphas) | https://github.com/wpilibsuite/allwpilib/releases |
+| Yearly Changelog | https://docs.wpilib.org/en/stable/docs/yearly-overview/yearly-changelog.html |
 | Command-Based Programming | https://docs.wpilib.org/en/stable/docs/software/commandbased/index.html |
 | Structuring Command-Based Projects | https://docs.wpilib.org/en/latest/docs/software/commandbased/structuring-command-based-project.html |
 | WPILib Website | https://wpilib.org/ |
 
 ### GradleRIO
 
-**Version in project: 2026.2.1**
+**Version in project: 2027.0.0-alpha-8** (plugin id `org.wpilib.GradleRIO`)
 
 | Resource | URL |
 |----------|-----|
 | GitHub Repository | https://github.com/wpilibsuite/GradleRIO |
-| Gradle Plugin Portal | https://plugins.gradle.org/plugin/edu.wpi.first.GradleRIO |
 | Advanced GradleRIO Docs | https://docs.wpilib.org/en/stable/docs/software/advanced-gradlerio/ |
 
 ---
@@ -37,7 +36,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ### CTRE Phoenix 6
 
-**Version in project: 26.1.1**
+**Version in project: 26.70.0-alpha-2** (needs device firmware 26.70.x)
 
 | Resource | URL |
 |----------|-----|
@@ -69,25 +68,13 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 |----------|-----|
 | Tuner X Documentation | https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/index.html |
 
-### REVLib
-
-**Version in project: 2026.0.1**
-
-| Resource | URL |
-|----------|-----|
-| Official Documentation | https://docs.revrobotics.com/revlib |
-| Java API Reference | https://codedocs.revrobotics.com/java/com/revrobotics/package-summary.html |
-| REV Robotics Docs Home | https://docs.revrobotics.com/ |
-| 2026 Example Code | https://docs.revrobotics.com/frc-kickoff-concepts/2026/code |
-| 2026 Starter Bot | https://github.com/REVrobotics/2026-REV-ION-FRC-StarterBot |
-
 ---
 
 ## Autonomous
 
 ### PathPlanner
 
-**Version in project: 2026.1.2**
+**Version in project: 2027.0.0-alpha-4.1**
 
 | Resource | URL |
 |----------|-----|
@@ -106,27 +93,28 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ## Vision
 
-### Limelight
+There is no vision vendordep right now. Vision is moving to **PhotonVision** once it has a 2027 build. (Limelight's 2027 library is LimelightLib 2, and YALL has no 2027 build.)
 
-**YALL Version in project: 2026.1.12**
+### PhotonVision
 
 | Resource | URL |
 |----------|-----|
-| Official Limelight Documentation | https://docs.limelightvision.io/ |
-| Getting Started | https://docs.limelightvision.io/docs/docs-limelight/getting-started/summary |
-| Limelight Lib API | https://docs.limelightvision.io/docs/docs-limelight/apis/limelight-lib |
-| FRC Networking Setup | https://docs.limelightvision.io/docs/docs-limelight/getting-started/FRC/networking |
-| Downloads | https://docs.limelightvision.io/docs/resources/downloads |
-| Software Changelog | https://docs.limelightvision.io/docs/docs-limelight/software-change-log |
-| Main Website | https://limelightvision.io/ |
-| GitHub (Limelight) | https://github.com/LimelightVision |
-| GitHub (LimelightDocs) | https://github.com/LimelightVision/LimelightDocs |
+| Official Documentation | https://docs.photonvision.org/ |
+| GitHub Repository | https://github.com/PhotonVision/photonvision |
 
-**YALL (Yet Another Limelight Library):**
+---
+
+## Logging
+
+### AdvantageKit
+
+**Version in project: 27.0.0-alpha-7**
+
 | Resource | URL |
 |----------|-----|
-| GitHub | https://github.com/Yet-Another-Software-Suite/YALL |
-| Vendordep JSON | https://Yet-Another-Software-Suite.github.io/YALL/yall.json |
+| Official Documentation | https://docs.advantagekit.org/ |
+| GitHub Repository | https://github.com/Mechanical-Advantage/AdvantageKit |
+| Releases | https://github.com/Mechanical-Advantage/AdvantageKit/releases |
 
 ---
 
@@ -134,7 +122,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ### MapleSim
 
-**Version in project: 0.4.0-beta**
+**In project:** a source copy in `org.ironmaple`, ported to 2027 by hand (maple-sim has no 2027 vendordep)
 
 | Resource | URL |
 |----------|-----|
@@ -159,7 +147,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 | Resource | URL |
 |----------|-----|
 | Official Documentation | https://docs.advantagescope.org/ |
-| What's New in 2026 | https://docs.advantagescope.org/whats-new/ |
+| What's New | https://docs.advantagescope.org/whats-new/ |
 | 3D Field Visualization | https://docs.advantagescope.org/tab-reference/3d-field/ |
 | 2D Field Visualization | https://docs.advantagescope.org/tab-reference/2d-field/ |
 | Custom Assets | https://docs.advantagescope.org/more-features/custom-assets/ |
@@ -170,31 +158,14 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ---
 
-## FRC 2026 REBUILT Game
+## FRC 2027 Game
+
+Not released yet. Add the game manual, field drawings and WPILib game data links here after kickoff.
 
 | Resource | URL |
 |----------|-----|
 | Official Game & Season Page | https://www.firstinspires.org/programs/frc/game-and-season |
-| Game Manual (PDF) | https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf |
-| Team Updates (Combined PDF) | https://firstfrc.blob.core.windows.net/frc2026/Manual/TeamUpdates/REBUILT_TeamUpdate-Combined.pdf |
-| FRCManual.com (browseable) | https://www.frcmanual.com/2026/introduction |
-| WPILib Game Data Details | https://docs.wpilib.org/en/stable/docs/yearly-overview/2026-game-data.html |
 | Season Materials (FIRST) | https://www.firstinspires.org/resources/library/frc/season-materials |
-| Points Calculator | https://dunkirk.sh/blog/frc-rebuilt-calculator/ |
-| Game Simulator | https://www.frc2026sim.com/ |
-| Chief Delphi Resources | https://www.chiefdelphi.com/t/all-the-rebuilt-resources/510081 |
-| KitBot Java Guide (PDF) | https://firstfrc.blob.core.windows.net/frc2026/KitBot/2026-kitbot-java-guide.pdf |
-
-### REBUILT Game Summary
-
-In REBUILT, two alliances score **fuel** (game pieces) into alternating **hubs** and **climb a tower**:
-
-- **Hubs** alternate being "active" — only the active hub scores points
-- The alliance with more AUTO points gets their hub set to inactive first
-- In the final period, all hubs become active
-- **Fuel** can be pre-loaded, obtained from human player, collected at depot, or picked up from the field
-- **Tower climbing**: 3 levels (L1=10pts teleop/15pts auto, L2=20pts, L3=30pts)
-- **Ranking Points**: Energized (100+ fuel pts), Supercharged (360+ fuel pts), Traversal (50+ tower pts)
 
 ---
 
@@ -214,13 +185,14 @@ In REBUILT, two alliances score **fuel** (game pieces) into alternating **hubs**
 
 | Library | Version | Source |
 |---------|---------|--------|
-| GradleRIO | 2026.2.1 | `build.gradle` |
-| Java | 17 | `build.gradle` |
-| CTRE Phoenix 6 | 26.1.1 | `vendordeps/Phoenix6-26.1.1.json` |
-| PathPlannerLib | 2026.1.2 | `vendordeps/PathplannerLib-2026.1.2.json` |
-| REVLib | 2026.0.1 | `vendordeps/REVLib.json` |
-| YALL (Limelight) | 2026.1.12 | `vendordeps/yall.json` |
-| MapleSim | 0.4.0-beta | `vendordeps/maple-sim.json` |
-| WPILibNewCommands | 2026 | `vendordeps/WPILibNewCommands.json` |
-| Lombok | 1.18.30 | `build.gradle` |
-| Spotless | 6.23.3 | `build.gradle` |
+| GradleRIO (WPILib) | 2027.0.0-alpha-8 | `build.gradle` |
+| Java | 25 | `build.gradle` |
+| Gradle | 9.4.1 | `gradle/wrapper/gradle-wrapper.properties` |
+| CTRE Phoenix 6 | 26.70.0-alpha-2 | `vendordeps/Phoenix6-26.70.0-alpha-2.json` |
+| PathPlannerLib | 2027.0.0-alpha-4.1 | `vendordeps/PathplannerLibSystemCoreAlpha.json` |
+| AdvantageKit | 27.0.0-alpha-7 | `vendordeps/AdvantageKit.json` |
+| Commands V2 (WPILib) | 2027 | `vendordeps/CommandsV2.json` |
+| MapleSim | source copy | `src/main/java/org/ironmaple/` |
+| dyn4j | 5.0.2 | `build.gradle` |
+| Jackson | 2.19.2 | `build.gradle` (was for the deleted `LimelightHelpers`) |
+| Spotless | 8.6.0 | `build.gradle` |
