@@ -103,7 +103,12 @@ public class ControlBoard {
     new Trigger(drive::hasCollided)
         .and(RobotState::isTeleopEnabled)
         .onTrue(controller.rumble(drive::collisionType).withTimeout(0.3));
+
+    configureSharedHaptics(controller);
   }
+
+  /* Haptics used by both driver and operator */
+  private void configureSharedHaptics(PS5Controller controller) {}
 
   /* Operator bindings */
   private void configureOperatorBindings(PS5Controller controller) {
