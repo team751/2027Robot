@@ -3,18 +3,9 @@ package frc.robot.util;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import frc.lib.PS5Controller;
-import frc.robot.commands.IntakeCommand;
-import frc.robot.commands.JiggleCommand;
-import frc.robot.commands.ShootCommand;
-import frc.robot.commands.SimpleUnstuck;
-import frc.robot.commands.SpitCommand;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveConstants;
 import frc.robot.subsystems.drive.SwerveSubsystem;
-import frc.robot.subsystems.intake.ExtenderSubsystem;
-import frc.robot.subsystems.intake.IntakeSubsystem;
-import frc.robot.subsystems.shooter.ShooterSubsystem;
-import frc.robot.subsystems.transfer.TransferSubsystem;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
@@ -137,67 +128,6 @@ public class ControlBoard {
 
   /* Driver bindings */
   private void configureDriverBindings(PS5Controller controller) {
-    /* Intake */
-    controller.leftTrigger.whileTrue(
-        new IntakeCommand(IntakeSubsystem.getInstance(), ExtenderSubsystem.getInstance()));
-
-    controller.crossButton.whileTrue(
-        new JiggleCommand(
-            IntakeSubsystem.getInstance(),
-            ExtenderSubsystem.getInstance(),
-            TransferSubsystem.getInstance()));
-    controller.crossButton.whileTrue(controller.rumble(0.5));
-
-    // controller.squareButton.onTrue(
-    // new InstantCommand(() -> {
-    //     if (LimelightConstants.MT_SWITCH_DISTANCE_METERS == 1.5) {
-    //         LimelightConstants.MT_SWITCH_DISTANCE_METERS = 300.0;
-    //     } else {
-    //         LimelightConstants.MT_SWITCH_DISTANCE_METERS = 1.5;
-    //     }
-    // })
-    // );
-
-    controller.dUp.whileTrue(
-        new InstantCommand(() -> ExtenderSubsystem.getInstance().requestExtend()));
-
-    controller.dDown.whileTrue(
-        new InstantCommand(() -> ExtenderSubsystem.getInstance().requestRetract()));
-
-    controller.dDown.whileTrue(
-        new StartEndCommand(
-            () -> IntakeSubsystem.getInstance().requestIntake(),
-            () -> IntakeSubsystem.getInstance().requestIdle()));
-
-    controller.dLeft.whileTrue(new SimpleUnstuck(TransferSubsystem.getInstance()));
-
-    /* Shooter */
-    controller.rightTrigger.whileTrue(
-        new ShootCommand(ShooterSubsystem.getInstance(), TransferSubsystem.getInstance()));
-    controller.rightTrigger.onFalse(new InstantCommand(() -> operatorOffset = 0));
-    controller.rightTrigger.whileTrue(
-        new StartEndCommand(() -> autoAim = true, () -> autoAim = false)
-            .withName("Auto Aim Toggle"));
-
-    // controller.rightTrigger.whileTrue(
-    //     new JiggleCommand(
-    //         IntakeSubsystem.getInstance(),
-    //         ExtenderSubsystem.getInstance(),
-    //         TransferSubsystem.getInstance()));
-
-    controller.rightJoystickButton.whileTrue(
-        new StartEndCommand(() -> axisAlign = true, () -> axisAlign = false)
-            .withName("Axis Align Toggle"));
-
-    controller.leftBumper.whileTrue(
-        new SpitCommand(
-            TransferSubsystem.getInstance(),
-            IntakeSubsystem.getInstance(),
-            ExtenderSubsystem.getInstance()));
-
-    controller.leftJoystickButton.whileTrue(
-        new StartEndCommand(() -> axisAlign = true, () -> axisAlign = false)
-            .withName("Axis Align Toggle"));
 
     controller.circleButton.onTrue(
         new InstantCommand(() -> drive.setRobotRotationByAlliance()).ignoringDisable(true));
@@ -227,10 +157,7 @@ public class ControlBoard {
   /* Haptics used by both driver and operator */
   private void configureSharedHaptics(PS5Controller controller) {
     // Short tap when the flywheel reaches speed while shooting
-    controller
-        .rightTrigger
-        .and(ShooterSubsystem.getInstance()::isAtSpeed)
-        .onTrue(controller.rumble(0.4).withTimeout(0.15));
+    controller.rightTrigger.onTrue(controller.rumble(0.4).withTimeout(0.15));
 
     // Repeating pulses in the last few seconds before our hub becomes active
     new Trigger(this::isHubAboutToActivate).whileTrue(hubWarningPulses(controller));
@@ -249,60 +176,11 @@ public class ControlBoard {
 
   /* Operator bindings */
   private void configureOperatorBindings(PS5Controller controller) {
-    controller.rightTrigger.whileTrue(
-        new ShootCommand(ShooterSubsystem.getInstance(), TransferSubsystem.getInstance(), true));
-    configureSharedHaptics(controller);
-
-    controller.dUp.whileTrue(
-        new InstantCommand(() -> ExtenderSubsystem.getInstance().requestExtend()));
-
-    controller.dDown.whileTrue(
-        new InstantCommand(() -> ExtenderSubsystem.getInstance().requestRetract()));
-
-    controller.dRight.whileTrue(new InstantCommand(() -> operatorOffset += isBlue ? -5.0 : 5.0));
-    controller.dLeft.whileTrue(new InstantCommand(() -> operatorOffset += isBlue ? 5.0 : -5.0));
-    // Light tick so the operator can feel each offset step
-    controller.dRight.onTrue(controller.rumble(0.3).withTimeout(0.1));
-    controller.dLeft.onTrue(controller.rumble(0.3).withTimeout(0.1));
-
-    controller.crossButton.whileTrue(
-        new JiggleCommand(
-            IntakeSubsystem.getInstance(),
-            ExtenderSubsystem.getInstance(),
-            TransferSubsystem.getInstance()));
-    controller.crossButton.whileTrue(controller.rumble(0.5));
-    controller.leftTrigger.whileTrue(
-        new IntakeCommand(IntakeSubsystem.getInstance(), ExtenderSubsystem.getInstance()));
-
-    controller.crossButton.whileTrue(
-        new JiggleCommand(
-            IntakeSubsystem.getInstance(),
-            ExtenderSubsystem.getInstance(),
-            TransferSubsystem.getInstance()));
-
     controller.createButton.whileTrue(
         new StartEndCommand(
                 () -> Logger.recordOutput("Timestamp", true),
                 () -> Logger.recordOutput("Timestamp", false))
             .ignoringDisable(true));
-
-    // controller.squareButton.onTrue(
-    // new InstantCommand(() -> {
-    //     if (LimelightConstants.MT_SWITCH_DISTANCE_METERS == 1.5) {
-    //         LimelightConstants.MT_SWITCH_DISTANCE_METERS = 300.0;
-    //     } else {
-    //         LimelightConstants.MT_SWITCH_DISTANCE_METERS = 1.5;
-    //     }
-    // }));
-
-    /* Climber */
-    // TODO: Make left trigger shoot(peter requested)
-    // controller.leftTrigger.whileTrue(
-    //     new StartEndCommand(() -> climber.spinSlow(1), () -> climber.stopMotors()));
-
-    // controller.crossButton.whileTrue(
-    //     new StartEndCommand(() -> climber.spinSlow(-1), () -> climber.stopMotors()));
-
   }
 
   public SwerveRequest getDriverRequest() {
