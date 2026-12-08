@@ -8,6 +8,10 @@ The robot code supports full physics simulation using **MapleSim**, a simulation
 
 The simulation runs at **200Hz** (0.005s period) on a dedicated thread, separate from the main robot loop (50Hz).
 
+> **The drivetrain sim doesn't start right now.** The 2026 REBUILT arena was removed, and maple-sim hasn't released a 2027 arena yet, so `SimulatedArena.getInstance()` throws when `MapleSimSwerveDrivetrain` registers itself.
+
+maple-sim has no 2027 vendordep, so its source is copied into `src/main/java/org/ironmaple/` and was ported to WPILib 2027 by hand (it publishes through `Dashboard` instead of `SmartDashboard`). Its physics engine, dyn4j, is a plain Maven Central dependency in `build.gradle`. Change sim behavior in the source copy.
+
 ## Running Simulation
 
 ```bash
@@ -33,18 +37,10 @@ This starts:
 1. Download from [GitHub Releases](https://github.com/Mechanical-Advantage/AdvantageScope/releases)
 2. Open AdvantageScope
 3. Connect to the running simulation via **File > Connect to Simulator** (or `localhost`)
-4. Use the **3D Field** tab to see the robot and game pieces
-5. Use the **2D Field** tab with the `Field` NetworkTable entry to see the robot pose
+4. Use the **3D Field** tab to see the robot
+5. Use the **2D Field** tab with the `Swerve/Pose` log entry (or the `Field` widget) to see the robot pose
 
-**Published NetworkTables data:**
-- `DriveState/Pose` - Robot pose (Pose2d struct)
-- `DriveState/Speeds` - Chassis speeds (ChassisSpeeds struct)
-- `DriveState/ModuleStates` - Current swerve module states
-- `DriveState/ModuleTargets` - Target swerve module states
-- `DriveState/ModulePositions` - Module positions for odometry
-- `DriveState/Timestamp` - Odometry timestamp
-- `DriveState/OdometryFrequency` - Odometry update frequency
-- `Field/robotPose` - Robot pose as double array [x, y, deg]
+AdvantageKit's `Logger` publishes the robot's logged outputs (`Swerve/*`, `Odometry/*`) over NT4 in sim too. `MapSimSwerveTelemetry` can also publish a `DriveState/*` table, but nothing registers it right now (see below).
 
 ## Architecture
 
@@ -71,8 +67,10 @@ public void update() {
     SimulatedArena.getInstance().simulationPeriodic();
 
     // 2. Inject simulated gyro values from physics
-    pigeonSim.setRawYaw(mapleSimDrive.getSimulatedDriveTrainPose().getRotation());
-    pigeonSim.setAngularVelocityZ(chassisSpeeds.omegaRadiansPerSecond);
+    pigeonSim.setRawYaw(mapleSimDrive.getSimulatedDriveTrainPose().getRotation().getMeasure());
+    pigeonSim.setAngularVelocityZ(
+        Units.RadiansPerSecond.of(
+            mapleSimDrive.getDriveTrainSimulatedChassisVelocitiesRobotRelative().omega));
 }
 ```
 
@@ -89,7 +87,7 @@ Each `SimSwerveModule` also injects motor/encoder sim state:
 
 Bridges CTRE's swerve hardware API with MapleSim physics. Contains:
 
-- **Constructor** - Builds the simulation configuration, creates physics bodies, registers with arena
+- **Constructor** - Builds the simulation configuration, creates physics bodies, creates a 2026 `"Fuel"` intake simulation, registers with arena
 - **`update()`** - Steps physics and injects gyro state
 - **`SimSwerveModule`** (inner class) - Per-module motor controller simulation
 - **`TalonFXMotorControllerSim`** - Feeds motor encoder state from physics, reads voltage commands
@@ -98,7 +96,7 @@ Bridges CTRE's swerve hardware API with MapleSim physics. Contains:
   - Disables motor inversions (handled differently in sim)
   - Zeroes encoder offsets
   - Adjusts steer PID (kP=70, kD=4.5 for sim)
-  - Reduces friction voltages
+  - Sets friction voltages to 0.1V (drive) and 0.15V (steer)
 
 **Simulation parameters:**
 | Parameter | Value |
@@ -114,25 +112,13 @@ Bridges CTRE's swerve hardware API with MapleSim physics. Contains:
 
 **File**: `frc/robot/subsystems/simulation/MapSimSwerveTelemetry.java`
 
-Publishes simulation telemetry to NetworkTables for AdvantageScope visualization. Includes:
-- Drive state (pose, speeds, module states/targets/positions)
-- Field2d robot position
-- Mechanism2d module visualizations (speed/direction per module)
+A CTRE swerve telemetry callback (`telemeterize(SwerveDriveState)`) that publishes:
+- Drive state (`DriveState/*`: pose, chassis velocities, module velocities/targets/positions, timestamp, odometry frequency)
+- Field robot position (`Field/robotPose`)
+- 2026 `"Fuel"` game piece positions (`Field/FieldSimulation/Fuel`)
 - SignalLogger data for CTRE's signal logging
 
-Only active in simulation (registered in `ControlBoard.tryInit()` when `Utils.isSimulation()` is true).
-
-#### ElevatorWristSim (Robot Code)
-
-**File**: `frc/robot/subsystems/simulation/ElevatorWristSim.java`
-
-A **placeholder** Mechanism2d visualization for a future elevator + wrist mechanism. Currently:
-- All dimension constants are 0 (not configured)
-- Has a 3-stage elevator (S1, S2, S3) with a wrist at the top
-- Publishes to SmartDashboard as `ElevatorWrist`
-- Tracks state transitions with timestamps
-
-This will be fleshed out when the physical elevator/wrist mechanism is designed.
+It also builds Mechanism2d module widgets, but no longer publishes them (the `SmartDashboard.putData` call is commented out, since WPILib 2027 removed `SmartDashboard`). **Nothing registers this class right now**, so none of this is published.
 
 ### MapleSim Physics Engine (In-Tree)
 
@@ -160,7 +146,7 @@ Simulates the physics of a swerve drivetrain: forces from drive wheels, friction
 
 Key methods:
 - `getSimulatedDriveTrainPose()` - Current robot pose in simulation
-- `getDriveTrainSimulatedChassisSpeedsRobotRelative()` - Current velocity
+- `getDriveTrainSimulatedChassisVelocitiesRobotRelative()` - Current velocity
 - `setSimulationWorldPose()` - Teleport the robot to a position
 - `getModules()` - Access individual module simulations
 
@@ -177,14 +163,14 @@ Each swerve module simulates:
 **File**: `org/ironmaple/simulation/IntakeSimulation.java`
 
 Simulates game piece collection through contact detection:
-- Configured as "over the bumper" intake on the FRONT side
+- Configured as "over the bumper" intake on the FRONT side, for the 2026 `"Fuel"` game piece
 - 10" x 10" contact zone
 - Can hold up to 30 game pieces
 - `startIntake()` / `stopIntake()` to enable/disable collection
 
 #### Arena
 
-The 2026 REBUILT arena was removed. Until maple-sim releases its 2027 arena, `SimulatedArena.getInstance()` throws, so the drivetrain sim won't start.
+The 2026 REBUILT arena (`seasonspecific/rebuilt2026`) was removed. Until maple-sim releases its 2027 arena, `SimulatedArena.getInstance()` throws, so the drivetrain sim won't start.
 
 #### Motor Simulation
 
@@ -193,7 +179,7 @@ The 2026 REBUILT arena was removed. Until maple-sim releases its 2027 arena, `Si
 - `MapleMotorSim.java` - DC motor physics simulation
 - `SimMotorConfigs.java` - Motor characteristic configurations
 - `SimMotorState.java` - Motor state (angle, velocity)
-- `SimulatedBattery.java` - Battery voltage model (voltage droop under load)
+- `SimulatedBattery.java` - Battery voltage model (voltage droop under load); still uses WPILib's `RoboRioSim` for the brownout voltage
 - `SimulatedMotorController.java` - Interface for motor controller simulation
 
 #### COTS Configurations
@@ -202,12 +188,13 @@ The 2026 REBUILT arena was removed. Until maple-sim releases its 2027 arena, `Si
 
 Pre-configured "Commercial Off-The-Shelf" hardware models:
 - `ofPigeon2()` - Pigeon 2 gyro simulation configuration
+- `ofMark4()`, `ofSwerveX()`, etc. - Common swerve module configurations
 
 #### Utility Classes
 
 **File**: `org/ironmaple/utils/`
 
-- `FieldMirroringUtils.java` - Coordinate mirroring for Red/Blue alliance
+- `FieldMirroringUtils.java` - Coordinate mirroring for Red/Blue alliance (`LegacyFieldMirroringUtils2024.java` is the older version)
 - `GeometryConvertor.java` - Converts between WPILib and dyn4j geometry types
 - `MapleCommonMath.java` - Interpolation, clamping, and other math utilities
 - `SwerveStateProjection.java` - Projects swerve module states for visualization
@@ -216,9 +203,10 @@ Pre-configured "Commercial Off-The-Shelf" hardware models:
 
 ### Common Issues
 
-1. **Robot doesn't move in sim**: Make sure you're in "Teleoperated" or "Autonomous" mode in the Sim GUI
-2. **Robot spins wildly**: Steer PID might need simulation-specific tuning (handled by `regulateModuleConstantsForSimulation()`)
-3. **Incorrect starting position**: The simulated robot starts at (3, 3) by default. Use `resetPose()` to change it.
+1. **Sim crashes on startup**: Expected until there is a 2027 arena (see the note at the top)
+2. **Robot doesn't move in sim**: Make sure you're in "Teleoperated" or "Autonomous" mode in the Sim GUI
+3. **Robot spins wildly**: Steer PID might need simulation-specific tuning (handled by `regulateModuleConstantsForSimulation()`)
+4. **Incorrect starting position**: The simulated robot starts at (3, 3) by default. Use `resetPose()` to change it.
 
 ### Limitations
 
@@ -226,7 +214,7 @@ Pre-configured "Commercial Off-The-Shelf" hardware models:
 - Game piece scoring detection is simplified
 - Motor models are approximations of real motor behavior
 - CAN bus latency is not simulated
-- Vision simulation is not implemented (Limelight returns null poses in sim)
+- Vision simulation is not implemented (and there is no vision subsystem right now)
 
 ## External Resources
 

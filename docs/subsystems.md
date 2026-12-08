@@ -1,16 +1,25 @@
 # Subsystems Reference
 
-This document provides a detailed reference for every subsystem in the robot code.
+This document is a reference for the subsystems in the robot code, plus a template for adding new ones.
 
 ## Subsystem Index
 
 | Subsystem | Package | Status | Singleton |
 |-----------|---------|--------|-----------|
 | [SwerveSubsystem](#swervesubsystem) | `frc.robot.subsystems.drive` | Active | Yes |
-| [Odometry](#odometry) | `frc.robot.subsystems.drive` | Active | Yes |
-| [LimelightSubsystem](#limelightsubsystem) | `frc.robot.subsystems.vision` | Active | Yes |
-| [Superstructure](#superstructure) | `frc.robot.subsystems` | Active (skeleton) | Yes |
-| [ShooterSubsystem](#shootersubsystem) | `frc.robot.subsystems.shooter` | Commented out | Yes |
+| [Odometry](#odometry) | `frc.robot.subsystems.drive` | WIP (doesn't compile) | Yes |
+
+### Removed subsystems
+
+These were deleted and can be recovered from git history if needed:
+
+| Subsystem | Deleted in |
+|-----------|-----------|
+| Climber | b2ba3fd |
+| Superstructure (empty stub) | 0486f24 |
+| Shooter, Intake, Extender, Transfer (2026 mechanisms) | 314487c |
+| Their commands (Intake, Shoot, Jiggle, Spit, SimpleUnstuck) | 5ae141d |
+| LimelightSubsystem / LimelightConstants | 09f550c |
 
 ## SwerveSubsystem
 
@@ -27,6 +36,7 @@ The swerve drive subsystem controls the robot's 4-module swerve drivetrain. It:
 - Provides pose estimation (real or simulated)
 - Configures PathPlanner's AutoBuilder for autonomous
 - Manages alliance-aware operator perspective
+- Detects collisions and robot tilt from the Pigeon 2
 - Supports SysId characterization
 - Starts MapleSim simulation thread when in sim mode
 
@@ -37,19 +47,21 @@ The swerve drive subsystem controls the robot's 4-module swerve drivetrain. It:
 | `getInstance()` | `SwerveSubsystem` | Singleton access |
 | `applyRequest(Supplier<SwerveRequest>)` | `Command` | Command that continuously applies a swerve request |
 | `getPose()` | `Pose2d` | Current robot pose (sim-aware) |
-| `getChassisSpeeds()` | `ChassisSpeeds` | Current chassis speeds from state |
-| `getRobotRelativeSpeeds()` | `ChassisSpeeds` | Speeds from kinematics calculation |
+| `getChassisVelocities()` | `ChassisVelocities` | Current chassis velocities from state |
+| `getRobotRelativeSpeeds()` | `ChassisVelocities` | Velocities from kinematics calculation |
 | `resetPose(Pose2d)` | void | Reset odometry to specified pose (sim-aware) |
-| `bigResetPose()` | void | Reset odometry to origin (0,0,0) |
+| `setRobotRotationByAlliance()` | void | Reset pose to (0, 0) facing away from our alliance wall |
 | `setOperatorPerspectiveAndAdjustPose(Rotation2d)` | void | Set operator forward direction with pose correction |
+| `hasCollided()` / `collisionType()` | `boolean` / `double` | Collision this loop, and its size |
 | `sysIdQuasistatic(Direction)` | `Command` | SysId quasistatic test |
 | `sysIdDynamic(Direction)` | `Command` | SysId dynamic test |
 
 ### Periodic Behavior
 
 Every 20ms:
-1. Checks if operator perspective needs updating (while disabled or on first enable)
-2. Publishes pose (X, Y, rotation) to SmartDashboard
+1. Logs drive state (pose, module velocities/targets/positions, chassis velocity, Pigeon data) to AdvantageKit
+2. Publishes pose (X, Y, rotation) to the dashboard through `Dashboard`
+3. Updates collision detection (`Robot G-FORCE`, `Collision`)
 
 ---
 
@@ -62,7 +74,7 @@ See [Vision & Odometry Documentation](vision-and-odometry.md) for full details.
 
 ### Summary
 
-Fuses Limelight vision measurements with swerve wheel odometry to provide accurate robot positioning. Publishes telemetry to SmartDashboard.
+Fuses vision measurements with swerve wheel odometry to provide accurate robot positioning. **It is WIP**: it still reads the deleted `LimelightSubsystem` and uses `LimelightConstants`, so it doesn't compile until it's rewritten for PhotonVision.
 
 ### Methods
 
@@ -70,194 +82,17 @@ Fuses Limelight vision measurements with swerve wheel odometry to provide accura
 |--------|---------|-------------|
 | `getInstance()` | `Odometry` | Singleton access |
 | `getPose()` | `Pose2d` | Current fused robot pose |
+| `getYaw()` | `Rotation2d` | Current heading (from the gyro) |
 | `resetPose(Pose2d)` | void | Delegates to `SwerveSubsystem.resetPose()` |
-
-### Periodic Behavior
-
-Every 20ms:
-1. Publishes `Odometry/X`, `Odometry/Y`, `Odometry/Rotation` to SmartDashboard
-2. Feeds front camera vision measurement to swerve (if available)
-3. Feeds back camera vision measurement to swerve (if available)
-4. Gets fused pose from swerve drive
-5. Updates `Field2d` visualization
-6. Publishes Pigeon IMU yaw/pitch/roll
-7. Publishes `Interpolating?` boolean
+| `getSecondsWithoutVision()` | `double` | Seconds since either camera had a valid estimate |
+| `isPoseStable()` / `isFrontStable()` / `isSideStable()` | `boolean` | Whether vision agrees with odometry |
 
 ### Dependencies
 
 - `SwerveSubsystem` - for pose estimation and vision measurement injection
-- `LimelightSubsystem` - for AprilTag-derived robot poses
+- A vision source (was `LimelightSubsystem`; PhotonVision next)
 
 ---
-
-## LimelightSubsystem
-
-**File**: `frc/robot/subsystems/vision/LimelightSubsystem.java`
-**Constants**: `LimelightConstants.java`
-**Extends**: `SubsystemBase`
-
-See [Vision & Odometry Documentation](vision-and-odometry.md) for full details.
-
-### Summary
-
-Manages two Limelight cameras for AprilTag-based robot localization. Provides robot pose estimates in WPILib Blue-origin field coordinates.
-
-### Methods
-
-| Method | Returns | Description |
-|--------|---------|-------------|
-| `getInstance()` | `LimelightSubsystem` | Singleton access |
-| `getBotPoseFront()` | `Pose2d` or `null` | Robot pose from front camera |
-| `getBotPoseBack()` | `Pose2d` or `null` | Robot pose from back camera |
-| `getBotPoseInterpolated()` | `Pose2d` | Average of both cameras (50% interpolation) |
-| `hasTarget()` | `boolean` | True if **both** cameras see AprilTags |
-| `getAprilTagId()` | `int` | ID of primary tag (front camera) |
-| `robotInit()` | void | Starts camera streams for SmartDashboard |
-
-### Constants (LimelightConstants.java)
-
-```java
-// Front Camera (Limelight 3G)
-LimelightFront.name = "limelight-front"
-LimelightFront.streamIp = "http://10.7.51.71:5800"
-LimelightFront.dashboardIp = "http://10.7.51.71:5801"
-LimelightFront.xOffset = 0.225m   // forward
-LimelightFront.yOffset = 0.025m   // left
-LimelightFront.zOffset = 0.235m   // up
-
-// Back Camera (Limelight 2)
-LimelightBack.name = "limelight-back"
-LimelightBack.streamIp = "http://10.7.51.75:5800"
-LimelightBack.dashboardIp = "http://10.7.51.75:5801"
-LimelightBack.xOffset = -0.01m    // slightly backward
-LimelightBack.yOffset = -0.29m    // right
-LimelightBack.zOffset = 0.285m    // up
-LimelightBack.rotationOffset = 90 degrees yaw
-```
-
----
-
-## Superstructure
-
-**File**: `frc/robot/subsystems/Superstructure.java`
-**Extends**: `SubsystemBase`
-
-### Summary
-
-The Superstructure is a **coordinator subsystem** that manages the overall robot state through a central state machine. It holds references to other subsystems and orchestrates their behavior.
-
-Currently a skeleton with two states — this will grow as mechanisms are added.
-
-### States
-
-| State | Description |
-|-------|-------------|
-| `PRE_HOME` | Initial state before homing procedures complete |
-| `IDLE` | Normal idle state, mechanisms at rest |
-
-### Methods
-
-| Method | Returns | Description |
-|--------|---------|-------------|
-| `getInstance()` | `Superstructure` | Singleton access |
-| `requestHome()` | void | Request transition to homing |
-| `requestIdle()` | void | Request transition to idle |
-| `unsetAllRequests()` | void | Clear all pending state requests |
-
-### State Machine Pattern
-
-```java
-@Override
-public void periodic() {
-    // Track timing
-    double time = RobotController.getFPGATime();
-    SmartDashboard.putNumber("Superstructure/loopCycleTime", time - lastFPGATimestamp);
-
-    // Determine next state based on requests
-    SuperstructureState nextState = systemState;
-    switch (systemState) {
-        case PRE_HOME -> { /* transition logic */ }
-        case IDLE -> { /* transition logic */ }
-    }
-
-    // Apply transition
-    if (nextState != systemState) {
-        mStateStartTime = time;
-        systemState = nextState;
-    }
-}
-```
-
-### How to Extend
-
-When adding new mechanisms, the Superstructure should:
-1. Hold a reference to each mechanism subsystem
-2. Add new states (e.g., `SCORING`, `CLIMBING`, `INTAKING`)
-3. In each state's case block, command subsystems to their appropriate states
-4. Enforce safe sequencing (e.g., elevator up BEFORE wrist extends)
-
-Example future pattern:
-```java
-case SCORING -> {
-    elevatorSubsystem.requestExtend();
-    if (elevator.isAtTarget()) {
-        wristSubsystem.requestScore();
-        shooterSubsystem.requestShoot();
-    }
-    if (requestIdle) nextState = IDLE;
-}
-```
-
-### Dependencies
-
-- `SwerveSubsystem` - reference held, not currently commanded
-- (Future) `ShooterSubsystem`, elevator, wrist, etc.
-
----
-
-## ShooterSubsystem (Commented Out)
-
-**File**: `frc/robot/subsystems/shooter/ShooterSubsystem.java`
-**Constants**: `ShooterConstants.java`
-**Status**: Entirely commented out
-
-### Summary
-
-A complete but inactive subsystem for controlling a shooter mechanism. The entire file is commented out, likely because the physical shooter isn't built yet or the design changed.
-
-### Design (When Active)
-
-**Hardware:**
-- 1x TalonFX motor (CAN ID 15, on `Robot.drivebus`)
-- VoltageOut control mode
-- 40A stator current limit
-- Counter-clockwise positive motor direction
-
-**State Machine:**
-| State | Motor Voltage | Description |
-|-------|--------------|-------------|
-| `IDLE` | 0V | Motor stopped |
-| `SPINNING` | 12V | Full shoot speed |
-
-**Constants:**
-```java
-shooterSpeed = 12.0    // Voltage for shooting
-spitSpeed = 4.0        // Voltage for spitting (negated)
-```
-
-**PID Gains** (all zeros — using voltage control, not closed-loop):
-```java
-kP = 0, kI = 0, kD = 0, kS = 0, kA = 0, kV = 0, kG = 0
-```
-
-### How to Re-Enable
-
-1. Uncomment `ShooterSubsystem.java` and `ShooterConstants.java`
-2. Uncomment the import/reference in `Superstructure.java`
-3. Uncomment the import/reference in `ControlBoard.java`
-4. Initialize in `Robot.java` constructor: `ShooterSubsystem.getInstance();`
-5. Add controller bindings in `ControlBoard.configureOperatorBindings()`
-6. Tune CAN ID, current limits, and motor direction for the actual hardware
 
 ## Adding a New Subsystem
 
@@ -266,7 +101,8 @@ kP = 0, kI = 0, kD = 0, kS = 0, kA = 0, kV = 0, kG = 0
 ```java
 package frc.robot.subsystems.mysubsystem;
 
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.util.Dashboard;
+import org.wpilib.command2.SubsystemBase;
 
 public class MySubsystem extends SubsystemBase {
     private static MySubsystem instance;
@@ -304,8 +140,8 @@ public class MySubsystem extends SubsystemBase {
             }
         }
 
-        // Telemetry
-        SmartDashboard.putString("MySubsystem/State", state.toString());
+        // Telemetry (never SmartDashboard: WPILib 2027 removed it)
+        Dashboard.putString("MySubsystem/State", state.toString());
     }
 
     private void unsetAllRequests() {
@@ -318,12 +154,14 @@ public class MySubsystem extends SubsystemBase {
 }
 ```
 
+For AdvantageKit logs, also use `Logger.recordOutput("MySubsystem/State", state.toString())`.
+
 ### Integration Checklist
 
 - [ ] Create subsystem class with singleton pattern
-- [ ] Create constants file with hardware configuration
-- [ ] Add reference in `Superstructure.java`
-- [ ] Initialize singleton in `Robot.java` constructor
+- [ ] Create constants file with hardware configuration (`CTREConfig`)
+- [ ] Add CAN IDs to `frc.robot.util.Constants`
+- [ ] Initialize the singleton in the `Robot.java` constructor if it has to exist before its first `getInstance()` call
 - [ ] Add controller bindings in `ControlBoard.java`
-- [ ] Add SmartDashboard telemetry in `periodic()`
+- [ ] Add telemetry in `periodic()` through `Dashboard` and/or `Logger`
 - [ ] Test in simulation before deploying
