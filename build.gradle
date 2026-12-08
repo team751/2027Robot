@@ -69,8 +69,6 @@ dependencies {
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
     implementation 'org.dyn4j:dyn4j:5.0.2'
-    // LimelightHelpers parses Limelight JSON with Jackson, which 2026 WPILib pulled in for us.
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.19.2'
 
     // AdvantageKit — reads the AdvantageKit.json vendordep to pin the matching
     // akit-autolog annotation-processor version, which generates the *AutoLogged
