@@ -5,8 +5,6 @@ import com.ctre.phoenix6.SignalLogger;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
-import frc.robot.subsystems.vision.LimelightSubsystem;
-// import frc.robot.subsystems.vision.LimelightSubsystem;
 import frc.robot.util.ControlBoard;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -37,16 +35,20 @@ public class Robot extends LoggedRobot {
   private Command autonomousCommand;
 
   public Robot() {
-    // ===== AdvantageKit logger setup — MUST run before any subsystem is constructed =====
+    // ===== AdvantageKit logger setup — MUST run before any subsystem is
+    // constructed =====
     Logger.recordMetadata("ProjectName", "2026Robot");
     Logger.recordMetadata("TeamNumber", "751");
     Logger.recordMetadata("RuntimeType", getRuntimeType().toString());
 
     if (isReal()) {
-      // Logs to the USB stick (/U/logs). Never log to the RIO's internal storage: AdvantageKit
+      // Logs to the USB stick (/U/logs). Never log to the RIO's internal storage:
+      // AdvantageKit
       // never deletes old logs, so they can fill the flash and corrupt the RIO image.
-      // A USB stick MUST be plugged in, or nothing is logged. Pull logs over the network with
-      // AdvantageScope "Download Logs" (path /U/logs) or scp; no need to remove the stick.
+      // A USB stick MUST be plugged in, or nothing is logged. Pull logs over the
+      // network with
+      // AdvantageScope "Download Logs" (path /U/logs) or scp; no need to remove the
+      // stick.
       Logger.addDataReceiver(new WPILOGWriter());
       Logger.addDataReceiver(new NT4Publisher()); // live AdvantageScope view
     } else {
@@ -71,21 +73,7 @@ public class Robot extends LoggedRobot {
     }
     this.controlBoard = tmpControlBoard;
 
-    // WPILib 2027 removed robotInit(); its body now runs at the end of the constructor, in the
-    // same order as before (constructor first, then what used to be robotInit()).
-    // System.out.println("Robot.robotInit() start");
-    // for (int port = 5800; port <= 5809; port++) {
-    //   PortForwarder.add(port, "limelight.local", port);
-    // }
-    // Stream
-    // PortForwarder.add(5800, "10.7.51.71",5800);
-    // PortForwarder.add(5800, "10.7.51.75",5800);
-
-    // Dashboard
-    // PortForwarder.add(5801, "10.7.51.71",5801);
-    // PortForwarder.add(5801, "10.7.51.75",5801);
     robotContainer = new RobotContainer();
-    LimelightSubsystem.getInstance().initLimsplz();
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
   }
