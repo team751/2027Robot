@@ -18,8 +18,6 @@ import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain;
 import com.ctre.phoenix6.swerve.SwerveModule;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
-import org.ironmaple.simulation.IntakeSimulation;
-import org.ironmaple.simulation.IntakeSimulation.IntakeSide;
 import org.ironmaple.simulation.SimulatedArena;
 import org.ironmaple.simulation.drivesims.COTS;
 import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
@@ -55,7 +53,6 @@ public class MapleSimSwerveDrivetrain {
   private final Pigeon2SimState pigeonSim;
   private final SimSwerveModule[] simModules;
   public final SwerveDriveSimulation mapleSimDrive;
-  public final IntakeSimulation mapleSimIntake;
 
   /**
    *
@@ -123,16 +120,6 @@ public class MapleSimSwerveDrivetrain {
     SwerveModuleSimulation[] moduleSimulations = mapleSimDrive.getModules();
     for (int i = 0; i < this.simModules.length; i++)
       simModules[i] = new SimSwerveModule(moduleConstants[0], moduleSimulations[i], modules[i]);
-
-    mapleSimIntake =
-        IntakeSimulation.OverTheBumperIntake(
-            "Fuel",
-            mapleSimDrive,
-            Units.Meters.of(Units.Meters.convertFrom(10, Units.Inches)),
-            Units.Meters.of(Units.Meters.convertFrom(10, Units.Inches)),
-            IntakeSide.FRONT,
-            30);
-    mapleSimIntake.startIntake();
 
     SimulatedArena.overrideSimulationTimings(simPeriod, 1);
     SimulatedArena.getInstance().addDriveTrainSimulation(mapleSimDrive);

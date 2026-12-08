@@ -3,9 +3,7 @@ package frc.robot.subsystems.simulation;
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import frc.robot.subsystems.drive.SwerveSubsystem;
-import org.ironmaple.simulation.SimulatedArena;
 import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
@@ -50,8 +48,6 @@ public class MapSimSwerveTelemetry {
     table = inst.getTable("Field");
     fieldPub = table.getDoubleArrayTopic("robotPose").publish();
     fieldTypePub = table.getStringTopic(".type").publish();
-
-    Fuel = table.getStructArrayTopic("FieldSimulation/Fuel", Pose3d.struct).publish();
   }
 
   /* What to publish over networktables for telemetry */
@@ -116,8 +112,6 @@ public class MapSimSwerveTelemetry {
   private final double[] m_moduleStatesArray = new double[8];
   private final double[] m_moduleTargetsArray = new double[8];
 
-  private final StructArrayPublisher<Pose3d> Fuel;
-
   /** Accept the swerve drive state and telemeterize it to SmartDashboard and SignalLogger. */
   public void telemeterize(SwerveDriveState state) {
     /* Telemeterize the swerve drive state */
@@ -157,7 +151,5 @@ public class MapSimSwerveTelemetry {
 
       // SmartDashboard.putData("Module " + i, m_moduleMechanisms[i]);
     }
-
-    Fuel.accept(SimulatedArena.getInstance().getGamePiecesArrayByType("Fuel"));
   }
 }
