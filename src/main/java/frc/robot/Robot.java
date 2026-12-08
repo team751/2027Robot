@@ -17,13 +17,13 @@ import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Rotation2d;
 
 public class Robot extends LoggedRobot {
-  /** CANBus only used for climber */
+  /** CANBus with no devices on it (it was the 2026 climber's bus) */
   public static final CANBus riobus = new CANBus("rio");
 
   /** CANBus only used for swerve */
   public static final CANBus drivebus = new CANBus("drivebus");
 
-  /** CANBus used for everything but climber and swerve */
+  /** CANBus for every non-swerve device (none yet); the default bus in CTREConfig */
   public static final CANBus gamepiecebus = new CANBus("gamepiecebus");
 
   private final ControlBoard controlBoard;
@@ -34,20 +34,15 @@ public class Robot extends LoggedRobot {
   private Command autonomousCommand;
 
   public Robot() {
-    // ===== AdvantageKit logger setup — MUST run before any subsystem is
-    // constructed =====
-    Logger.recordMetadata("ProjectName", "2026Robot");
+    // ===== AdvantageKit logger setup — MUST run before any subsystem is constructed =====
+    Logger.recordMetadata("ProjectName", "2027Robot");
     Logger.recordMetadata("TeamNumber", "751");
     Logger.recordMetadata("RuntimeType", getRuntimeType().toString());
 
     if (isReal()) {
-      // Logs to the USB stick (/U/logs). Never log to the RIO's internal storage:
-      // AdvantageKit
-      // never deletes old logs, so they can fill the flash and corrupt the RIO image.
-      // A USB stick MUST be plugged in, or nothing is logged. Pull logs over the
-      // network with
-      // AdvantageScope "Download Logs" (path /U/logs) or scp; no need to remove the
-      // stick.
+      // With no path, WPILOGWriter picks its default log folder. Where that is on a Systemcore
+      // hasn't been checked yet (see "Log location" in UPGRADE_2027.md). AdvantageKit never
+      // deletes old logs, so make sure they can't fill the Systemcore's storage.
       Logger.addDataReceiver(new WPILOGWriter());
       Logger.addDataReceiver(new NT4Publisher()); // live AdvantageScope view
     } else {
@@ -57,7 +52,6 @@ public class Robot extends LoggedRobot {
     Logger.start();
     // ===== End logger setup =====
 
-    // Odometry.getInstance();
     scheduler = CommandScheduler.getInstance();
     swerve = SwerveSubsystem.getInstance();
     Odometry.getInstance(); // moved up from teleopInit() so vision logs from robot boot
