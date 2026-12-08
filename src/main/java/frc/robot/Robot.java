@@ -128,8 +128,6 @@ public class Robot extends LoggedRobot {
   public void teleopInit() {
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
-    // LimelightSubsystem.getInstance();
-    // ClimberSubsystem.getInstance().zeroClimber();
 
     var rot = Rotation2d.ZERO;
     if (MatchState.getAlliance().isPresent() && MatchState.getAlliance().get() == Alliance.RED) {
