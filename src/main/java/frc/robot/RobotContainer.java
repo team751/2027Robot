@@ -8,12 +8,6 @@ import com.pathplanner.lib.auto.AutoBuilder;
 import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
 import org.wpilib.command2.Command;
 
-// import com.pathplanner.lib.auto.NamedCommands;
-// import org.wpilib.command2.InstantCommand;
-// import org.wpilib.command2.ParallelCommandGroup;
-// import org.wpilib.command2.RunCommand;
-// import org.wpilib.command2.SequentialCommandGroup;
-
 public class RobotContainer {
   private final LoggedNetworkChooser<Command> autoChooser;
 
@@ -22,8 +16,7 @@ public class RobotContainer {
     // AutoBuilder.buildAutoChooser() returns a Selectable<Command>, and AdvantageKit 27's
     // LoggedNetworkChooser (which replaced LoggedDashboardChooser) wraps it, so the selected auto
     // is still recorded to the log. TODO(2027): check how the chooser shows up in Elastic; alpha
-    // 8's
-    // Selectable compatibility shim is planned to be removed before kickoff.
+    // 8's Selectable compatibility shim is planned to be removed before kickoff.
     autoChooser = new LoggedNetworkChooser<>("Auto Chooser", AutoBuilder.buildAutoChooser());
 
     configureBindings();

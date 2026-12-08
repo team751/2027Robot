@@ -11,18 +11,6 @@ import org.wpilib.command2.StartEndCommand;
 import org.wpilib.command2.button.Trigger;
 import org.wpilib.driverstation.RobotState;
 
-// import frc.robot.subsystems.climber.ClimberSubsystem;
-
-// TODO: shift button! \/\/\/
-// controller.circleButton.and(controller.crossButton).whileTrue(
-//   new StartEndCommand(() -> ShooterSubsystem.getInstance().requestShoot(), () ->
-// ShooterSubsystem.getInstance().requestIdle())
-// );
-// we get basically double the buttons that we have now. could also help us test stuff without
-// ruining previous keybinds
-// could also be helpful during comp for re-zeroing components mid match if we need to (like intake
-// explodes and dies and we need to align it again)
-
 public class ControlBoard {
   private static ControlBoard instance;
 
@@ -79,13 +67,8 @@ public class ControlBoard {
     }
   }
 
-  public void displayUI() {
-    // Dashboard.putBoolean("Hub/Active", HubShift.isOurHubActive());
-    // Dashboard.putBoolean("Hub/Shifts Known", HubShift.isKnown());
-    // Dashboard.putNumber("Hub/Seconds Until Active", HubShift.getSecondsUntilActive());
-    // Dashboard.putNumber("Hub/Active Seconds Left", HubShift.getSecondsLeftActive());
-    // Dashboard.putNumber("Hub/Endgame Seconds Left", HubShift.getEndgameSecondsLeft());
-  }
+  /** Called every loop from Robot.robotPeriodic() to publish driver-facing dashboard values. */
+  public void displayUI() {}
 
   public static ControlBoard getInstance() {
     if (instance == null) instance = new ControlBoard();
@@ -120,12 +103,7 @@ public class ControlBoard {
     new Trigger(drive::hasCollided)
         .and(RobotState::isTeleopEnabled)
         .onTrue(controller.rumble(drive::collisionType).withTimeout(0.3));
-
-    configureSharedHaptics(controller);
   }
-
-  /* Haptics used by both driver and operator */
-  private void configureSharedHaptics(PS5Controller controller) {}
 
   /* Operator bindings */
   private void configureOperatorBindings(PS5Controller controller) {
