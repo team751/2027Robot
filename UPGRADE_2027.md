@@ -97,9 +97,8 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
    It compiles against alpha 8 but hasn't run. 2027 limitations to know about: alert logging
    disabled, `OpModeRobot` not supported (we use `LoggedRobot`, which is supported), console
    logging can lag, onboard IMU is not used in replay.
-4. **Log location**: `Robot.java` still has roboRIO-era comments about a USB stick at `/U/logs`.
-   `new WPILOGWriter()` with no arguments is kept (no hardcoded path). Check where it actually
-   writes on Systemcore and update the comments. Alpha 8's automatic USB transfer and keeping match
+4. **Log location**: `new WPILOGWriter()` with no arguments is kept (no hardcoded path). Check
+   where it actually writes on Systemcore and update the comment above it in `Robot.java`. Alpha 8's automatic USB transfer and keeping match
    logs apply to WPILib's `DataLogManager`. Check whether AdvantageKit's writer gets the same
    behavior.
 5. **Swerve on Systemcore**: confirm CTRE Phoenix 6 swerve and `TunerConstants` regeneration on
