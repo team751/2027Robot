@@ -52,7 +52,6 @@ SwerveSubsystem constructor
        ├─ Creates MapleSimSwerveDrivetrain
        │    ├─ Builds DriveTrainSimulationConfig (mass, bumpers, gyro, modules)
        │    ├─ Creates SwerveDriveSimulation (physics body)
-       │    ├─ Creates IntakeSimulation (game piece pickup)
        │    └─ Registers with SimulatedArena
        └─ Starts Notifier at 200Hz → calls simDrivetrain.update()
 ```
@@ -87,7 +86,7 @@ Each `SimSwerveModule` also injects motor/encoder sim state:
 
 Bridges CTRE's swerve hardware API with MapleSim physics. Contains:
 
-- **Constructor** - Builds the simulation configuration, creates physics bodies, creates a 2026 `"Fuel"` intake simulation, registers with arena
+- **Constructor** - Builds the simulation configuration, creates physics bodies, registers with arena
 - **`update()`** - Steps physics and injects gyro state
 - **`SimSwerveModule`** (inner class) - Per-module motor controller simulation
 - **`TalonFXMotorControllerSim`** - Feeds motor encoder state from physics, reads voltage commands
@@ -115,7 +114,6 @@ Bridges CTRE's swerve hardware API with MapleSim physics. Contains:
 A CTRE swerve telemetry callback (`telemeterize(SwerveDriveState)`) that publishes:
 - Drive state (`DriveState/*`: pose, chassis velocities, module velocities/targets/positions, timestamp, odometry frequency)
 - Field robot position (`Field/robotPose`)
-- 2026 `"Fuel"` game piece positions (`Field/FieldSimulation/Fuel`)
 - SignalLogger data for CTRE's signal logging
 
 It also builds Mechanism2d module widgets, but no longer publishes them (the `SmartDashboard.putData` call is commented out, since WPILib 2027 removed `SmartDashboard`). **Nothing registers this class right now**, so none of this is published.
@@ -162,11 +160,7 @@ Each swerve module simulates:
 
 **File**: `org/ironmaple/simulation/IntakeSimulation.java`
 
-Simulates game piece collection through contact detection:
-- Configured as "over the bumper" intake on the FRONT side, for the 2026 `"Fuel"` game piece
-- 10" x 10" contact zone
-- Can hold up to 30 game pieces
-- `startIntake()` / `stopIntake()` to enable/disable collection
+Simulates game piece collection through contact detection (over-the-bumper or inside-the-frame intakes, with a capacity). Nothing uses it right now: the 2026 Fuel intake that `MapleSimSwerveDrivetrain` created was removed. `startIntake()` / `stopIntake()` enable and disable collection.
 
 #### Arena
 

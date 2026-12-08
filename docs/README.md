@@ -74,7 +74,7 @@ src/main/java/
   org/ironmaple/                  # MapleSim physics sim (source copy, ported to 2027)
     simulation/
       SimulatedArena.java         # Central physics world (no 2027 arena yet)
-      IntakeSimulation.java       # Game piece intake sim
+      IntakeSimulation.java       # Game piece intake sim (not used right now)
       Goal.java                   # Scoring target simulation
       drivesims/                  # Drive train simulation
       gamepieces/                 # Game piece physics

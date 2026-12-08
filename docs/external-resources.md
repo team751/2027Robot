@@ -194,5 +194,4 @@ Not released yet. Add the game manual, field drawings and WPILib game data links
 | Commands V2 (WPILib) | 2027 | `vendordeps/CommandsV2.json` |
 | MapleSim | source copy | `src/main/java/org/ironmaple/` |
 | dyn4j | 5.0.2 | `build.gradle` |
-| Jackson | 2.19.2 | `build.gradle` (was for the deleted `LimelightHelpers`) |
 | Spotless | 8.6.0 | `build.gradle` |

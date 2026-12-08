@@ -117,7 +117,7 @@ CTRE generated swerve (`TunerSwerveDrivetrain`) with Kraken X60 FOC motors. Max 
 
 ### Removed subsystems
 
-The climber (commit b2ba3fd), Superstructure (0486f24), the 2026 mechanisms (shooter, intake, extender and transfer, in 314487c) and their commands (5ae141d) were deleted. Recover them from git history if needed. Commented-out climber references remain in `ControlBoard` and `Robot.java`.
+The climber (commit b2ba3fd), Superstructure (0486f24), the 2026 mechanisms (shooter, intake, extender and transfer, in 314487c) and their commands (5ae141d) were deleted. Recover them from git history if needed.
 
 ## Operator Controls (ControlBoard.java)
 
@@ -192,13 +192,13 @@ To mirror an auto for the opposite side of the field, create **new** path files 
 
 ## Simulation
 
-IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loop via `Notifier`). Includes `SwerveDriveSimulation` and `IntakeSimulation`. The 2026 REBUILT arena (`seasonspecific/rebuilt2026`) was removed, and there is no arena until maple-sim releases its 2027 one: `SimulatedArena.getInstance()` throws, so the drivetrain sim won't start. Run with `./gradlew simulateJava`. Connect AdvantageScope to `localhost` for 3D viz.
+IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loop via `Notifier`). Includes `SwerveDriveSimulation`; the source copy also has `IntakeSimulation`, but nothing uses it since the 2026 Fuel intake sim was removed. The 2026 REBUILT arena (`seasonspecific/rebuilt2026`) was removed, and there is no arena until maple-sim releases its 2027 one: `SimulatedArena.getInstance()` throws, so the drivetrain sim won't start. Run with `./gradlew simulateJava`. Connect AdvantageScope to `localhost` for 3D viz.
 
 **maple-sim is vendored as source only.** `src/main/java/org/ironmaple/` is a partial copy of maple-sim, edited to publish through `Dashboard` instead of `SmartDashboard`, with the 2026 arena removed, and ported to 2027 by hand. The maple-sim vendordep was removed because it has no 2027 build. Its physics dependency, dyn4j, is declared directly in `build.gradle`. Change sim behavior in the source copy.
 
 ## Vendordeps
 
-All from WPILib's `vendor-json-repo` `2027_alpha7` folder (alpha 8 uses alpha 7 vendordeps): Phoenix 6 `26.70.0-alpha-2` (needs device firmware 26.70.x), AdvantageKit `27.0.0-alpha-7`, PathPlannerLib `2027.0.0-alpha-4.1`, and WPILib's `CommandsV2`. `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-autolog` annotation processor, so keep that filename. dyn4j is a plain Maven Central dependency in `build.gradle`. So is Jackson, which was only there for the deleted `LimelightHelpers`.
+All from WPILib's `vendor-json-repo` `2027_alpha7` folder (alpha 8 uses alpha 7 vendordeps): Phoenix 6 `26.70.0-alpha-2` (needs device firmware 26.70.x), AdvantageKit `27.0.0-alpha-7`, PathPlannerLib `2027.0.0-alpha-4.1`, and WPILib's `CommandsV2`. `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-autolog` annotation processor, so keep that filename. dyn4j is a plain Maven Central dependency in `build.gradle`.
 
 There is no vision vendordep yet: vision is waiting on PhotonVision's 2027 vendordep. YALL has no 2027 build, and Limelight's 2027 library is **LimelightLib 2**. REVLib and PhotonLib were removed during the import because nothing used them then.
 
