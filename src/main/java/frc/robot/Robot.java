@@ -2,9 +2,12 @@ package frc.robot;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.SignalLogger;
+import com.ctre.phoenix6.Utils;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.subsystems.shooter.ShooterSubsystem;
+import frc.robot.subsystems.vision.PhotonVisionConstants;
+import frc.robot.subsystems.vision.PhotonVisionSim;
 import frc.robot.util.ControlBoard;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -16,6 +19,7 @@ import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.net.PortForwarder;
 
 public class Robot extends LoggedRobot {
   /** CANBus only used for climber */
@@ -58,10 +62,8 @@ public class Robot extends LoggedRobot {
     Logger.start();
     // ===== End logger setup =====
 
-    // Odometry.getInstance();
     scheduler = CommandScheduler.getInstance();
     swerve = SwerveSubsystem.getInstance();
-    Odometry.getInstance(); // moved up from teleopInit() so vision logs from robot boot
 
     ControlBoard tmpControlBoard = null;
     try {
@@ -73,7 +75,24 @@ public class Robot extends LoggedRobot {
     }
     this.controlBoard = tmpControlBoard;
 
+    // TODO(2027): the roborio-751-frc.local hostname is roboRIO-only. PortForwarder still exists
+    // (org.wpilib.net), but check the Systemcore tether hostname and IP before trusting this
+    // comment.
+    // PhotonVision web UI at http://roborio-751-frc.local:5800 when tethered over USB.
+    // (Only the UI: camera preview streams use other ports, so calibrate over the radio/Ethernet.)
+    if (isReal()) {
+      PortForwarder.add(5800, PhotonVisionConstants.COPROCESSOR_IP, 5800);
+    }
+
     robotContainer = new RobotContainer();
+
+    // Vision has to exist BEFORE the first scheduler loop so it fuses while disabled and in auto
+    // (resetOdom:false autos depend on vision seeding the pose pre-match). Odometry.getInstance()
+    // also creates PhotonVisionSubsystem, first, so cameras are read before Odometry fuses them.
+    Odometry.getInstance();
+    if (Utils.isSimulation()) {
+      PhotonVisionSim.getInstance();
+    }
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
   }
@@ -131,7 +150,6 @@ public class Robot extends LoggedRobot {
     ShooterSubsystem.getInstance().isAuto = false;
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
-    // LimelightSubsystem.getInstance();
     // ClimberSubsystem.getInstance().zeroClimber();
 
     var rot = Rotation2d.ZERO;

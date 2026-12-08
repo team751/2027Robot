@@ -4,7 +4,6 @@ import static org.wpilib.units.Units.*;
 import static org.wpilib.units.Units.Volts;
 
 import org.wpilib.math.system.DCMotor;
-import org.wpilib.units.*;
 import org.wpilib.units.measure.*;
 
 /**
