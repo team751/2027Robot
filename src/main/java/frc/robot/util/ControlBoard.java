@@ -14,8 +14,6 @@ import org.wpilib.command2.StartEndCommand;
 import org.wpilib.command2.button.Trigger;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.controller.PIDController;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation2d;
 
 // import frc.robot.subsystems.climber.ClimberSubsystem;
 
@@ -195,46 +193,8 @@ public class ControlBoard {
             * SwerveConstants.maxAngularSpeed
             * (Math.copySign(rawStickRot * rawStickRot, rawStickRot));
 
-    if (autoAim) {
-      Pose2d robotPose = drive.getPose();
-      Pose2d hubPose = FieldConstants.getAllianceHub();
-      double angleDiff =
-          Math.toDegrees(
-              Math.atan2(hubPose.getY() - robotPose.getY(), hubPose.getX() - robotPose.getX()));
-      // SmartDashboard.putNumber("target offness", angleDiff -
-      // robotPose.getRotation().getDegrees());
-      rot =
-          autoAimController.calculate(
-              robotPose.getRotation().getDegrees(), angleDiff + operatorOffset);
-      // SmartDashboard.putNumber("pid value", rot);
-    }
-
     double x = driver.leftVerticalJoystick.getAsDouble();
-    double y;
-
-    if (axisAlign) {
-      Pose2d robotPose = drive.getPose();
-
-      Pose2d nearestTrench = new Pose2d(5, 5, Rotation2d.fromDegrees(0));
-      Pose2d thing = FieldConstants.getNearestTrench(robotPose, isBlue);
-      // SmartDashboard.putNumber("ControlBoard/paigus", thing.getY());
-      y = (isBlue ? 1.0 : -1.0) * axisAlignController.calculate(robotPose.getY(), thing.getY());
-      y = Math.min(y, 1.0);
-      y = Math.max(y, -1.0);
-      rot =
-          autoAimController.calculate(
-              robotPose.getRotation().getDegrees(),
-              getAxisAlignAngle(robotPose.getRotation().getDegrees()));
-    } else {
-      y = driver.leftHorizontalJoystick.getAsDouble();
-    }
-
-    // SmartDashboard.putBoolean("ControlBoard/AutoAim", autoAim);
-    // SmartDashboard.putBoolean("ControlBoard/AxisAlign", axisAlign);
-    // SmartDashboard.putNumber("ControlBoard/OperatorOffset", operatorOffset);
-    // SmartDashboard.putNumber("ControlBoard/limelightdist",
-    // LimelightConstants.MT_SWITCH_DISTANCE_METERS);
-
+    double y = driver.leftHorizontalJoystick.getAsDouble();
     return driveRequest
         .withVelocityX(SwerveConstants.maxSpeed * x * scale)
         .withVelocityY(SwerveConstants.maxSpeed * y * scale)
