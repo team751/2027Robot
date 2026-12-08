@@ -23,9 +23,4 @@ package frc.robot.util;
  *   <li>+Y to the left (from BLUE driver perspective)
  * </ul>
  */
-public class FieldConstants {
-
-  // ---- Field ----
-  public static final double FIELD_LENGTH = 16.540988;
-  public static final double FIELD_WIDTH = 8.052;
-}
+public class FieldConstants {}
