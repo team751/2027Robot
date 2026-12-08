@@ -6,37 +6,33 @@ This document describes the high-level architecture of the robot code, the contr
 
 ```
 Main.java
-  └─ Robot.java (TimedRobot, 50Hz)
+  └─ Robot.java (LoggedRobot / AdvantageKit, 50Hz)
        ├─ CommandScheduler (runs all subsystem periodic + commands)
        │    ├─ SwerveSubsystem (drive control, PathPlanner AutoBuilder)
        │    │    └─ [sim] MapleSimSwerveDrivetrain (200Hz physics)
-       │    ├─ Odometry (vision + wheel fusion, Field2d)
-       │    │    └─ LimelightSubsystem (dual camera AprilTag poses)
-       │    ├─ Superstructure (state machine coordinator)
-       │    └─ [future subsystems...]
-       ├─ ControlBoard (PS5 controller bindings → SwerveRequests)
-       └─ TunableParameter.updateAll() (SmartDashboard polling)
+       │    └─ Odometry (vision + wheel fusion, Field2d; WIP)
+       ├─ RobotContainer (auto chooser)
+       └─ ControlBoard (PS5 controller bindings → SwerveRequests)
 ```
 
 ## Robot Lifecycle
 
-The robot program follows WPILib's `TimedRobot` lifecycle. The main loop runs at **50Hz** (20ms period).
+`Robot` extends AdvantageKit's `LoggedRobot`, which runs WPILib's timed robot loop at **50Hz** (20ms period). WPILib 2027 removed `robotInit()`, so everything that used to be there runs at the end of the constructor.
 
 ### Initialization Sequence
 
 ```
 1. JVM starts → Main.main() → RobotBase.startRobot(Robot::new)
 2. Robot() constructor:
-   a. Odometry.getInstance()         ← creates Odometry → SwerveSubsystem → LimelightSubsystem
-   b. CommandScheduler.getInstance() ← gets the singleton scheduler
-   c. SwerveSubsystem.getInstance() ← already created by Odometry
-   d. ControlBoard.getInstance()     ← creates controllers (wrapped in try/catch)
-3. robotInit():
-   a. Port forwarding for Limelight cameras (5800-5809)
-   b. AutoBuilder.buildAutoChooser() → SmartDashboard "Auto Chooser"
+   a. AdvantageKit Logger setup     ← MUST run before any subsystem is created
+   b. CommandScheduler.getInstance()
+   c. SwerveSubsystem.getInstance() ← configures PathPlanner AutoBuilder; starts the sim thread in sim
+   d. Odometry.getInstance()        ← created here (not in teleopInit) so vision logs from boot
+   e. ControlBoard.getInstance()    ← creates controllers (wrapped in try/catch)
+   f. new RobotContainer()          ← builds the auto chooser
 ```
 
-**Important**: The initialization order matters. `Odometry` creates `SwerveSubsystem` and `LimelightSubsystem` as dependencies. The `ControlBoard` depends on `SwerveSubsystem` being initialized.
+**Important**: The initialization order matters. AdvantageKit's `Logger` must be started before any subsystem exists, and `ControlBoard` depends on `SwerveSubsystem` being initialized.
 
 ### Periodic Loop (50Hz)
 
@@ -44,23 +40,23 @@ Every 20ms, WPILib calls:
 
 ```
 robotPeriodic():
-  1. TunableParameter.updateAll()    ← polls SmartDashboard for changed values
-  2. CommandScheduler.run()          ← runs all registered subsystem periodic() + scheduled commands
-     ├─ SwerveSubsystem.periodic()  ← operator perspective, publishes pose
+  1. CommandScheduler.run()          ← runs all registered subsystem periodic() + scheduled commands
+     ├─ SwerveSubsystem.periodic()  ← logs drive state, publishes pose, collision detection
      ├─ Odometry.periodic()         ← vision fusion, Field2d update
-     ├─ Superstructure.periodic()   ← state machine transitions
      └─ [active commands execute]
-  3. ControlBoard.displayUI()        ← (currently empty, reserved for dashboard updates)
+  2. ControlBoard.displayUI()        ← currently empty
 ```
+
+`TunableParameter.updateAll()` is commented out (see [Utilities](utilities.md)).
 
 ### Mode Transitions
 
 | Event | Method Called | What Happens |
 |-------|-------------|--------------|
 | DS connects | `driverStationConnected()` | `ControlBoard.tryInit()` — binds controllers if not already done |
-| Auto starts | `autonomousInit()` | Schedules selected auto from `autoChooser` |
-| Auto ends | `autonomousExit()` | Cancels running auto command |
-| Teleop starts | `teleopInit()` | Initializes `LimelightSubsystem`, sets alliance perspective |
+| Auto starts | `autonomousInit()` | Schedules the selected auto from the auto chooser |
+| Auto ends | `autonomousExit()` | Cancels the running auto command |
+| Teleop starts | `teleopInit()` | Sets the alliance-based operator perspective |
 | Disabled | `disabledInit()` | Stops `SignalLogger` |
 
 ## Design Patterns
@@ -119,65 +115,37 @@ public void periodic() {
 }
 ```
 
-**Why**: This decouples "what we want to do" from "when the transition happens." Commands and the Superstructure call request methods; the subsystem decides when and how to transition. This prevents race conditions and ensures transitions are atomic within a single periodic cycle.
+**Why**: This decouples "what we want to do" from "when the transition happens." Commands call request methods; the subsystem decides when and how to transition. This prevents race conditions and ensures transitions are atomic within a single periodic cycle.
 
-**Used by**: `Superstructure` (PRE_HOME/IDLE), `ShooterSubsystem` (IDLE/SPINNING, commented out).
+No current subsystem uses this (the 2026 mechanisms that did were deleted), but new mechanism subsystems should follow it.
 
-### 3. Superstructure Coordinator
+### 3. Command-Based Framework
 
-The `Superstructure` is a meta-subsystem that coordinates multiple subsystems through a single state machine. It holds references to all mechanism subsystems and orchestrates their states together.
-
-```java
-public class Superstructure extends SubsystemBase {
-    private final SwerveSubsystem swerveSubsystem = SwerveSubsystem.getInstance();
-    // private final ShooterSubsystem shooterSubsystem = ShooterSubsystem.getInstance();
-
-    enum SuperstructureState { PRE_HOME, IDLE }
-
-    @Override
-    public void periodic() {
-        // Transitions between states, commanding subsystems as needed
-    }
-}
-```
-
-**Why**: In complex robots, multiple subsystems must move in coordination (e.g., elevator up THEN wrist rotate THEN shoot). The Superstructure enforces safe sequencing and prevents conflicting states.
-
-### 4. Command-Based Framework
-
-This project uses WPILib's [command-based framework](https://docs.wpilib.org/en/stable/docs/software/commandbased/index.html):
+This project uses WPILib's [command-based framework](https://docs.wpilib.org/en/stable/docs/software/commandbased/index.html) (Commands v2, `org.wpilib.command2`):
 
 - **Subsystems** own hardware and define capabilities
 - **Commands** compose subsystem actions into behaviors
 - **CommandScheduler** manages command lifecycle (scheduling, interruption, requirements)
 - **Triggers** (button presses, conditions) schedule commands
 
-Currently, most logic lives directly in subsystem `periodic()` methods and the `ControlBoard` bindings. As the robot grows in complexity, more logic will move into dedicated `Command` classes.
+There is no Superstructure. Mechanisms are coordinated by commands bound in `ControlBoard` and, for autos, PathPlanner named commands registered in `RobotContainer`.
 
-### 5. CAN Bus Architecture
+### 4. CAN Bus Architecture
 
-Two CAN buses separate high-bandwidth swerve traffic from other devices:
+Three CAN buses are defined as static fields in `Robot.java`:
 
 ```
-CAN Bus "rio" (Robot.riobus)         CAN Bus "Drivebus" (Robot.drivebus)
-├─ General devices                    ├─ FL Drive Motor (10)
-├─ Shooter Motor (15, planned)        ├─ FL Steer Motor (11)
-└─ Future subsystem motors            ├─ FL CANcoder (12)
-                                      ├─ FR Drive Motor (20)
-                                      ├─ FR Steer Motor (21)
-                                      ├─ FR CANcoder (22)
-                                      ├─ BR Drive Motor (30)
-                                      ├─ BR Steer Motor (31)
-                                      ├─ BR CANcoder (32)
-                                      ├─ BL Drive Motor (40)
-                                      ├─ BL Steer Motor (41)
-                                      ├─ BL CANcoder (42)
-                                      └─ Pigeon2 IMU (2)
+CAN Bus "drivebus" (Robot.drivebus)     CAN Bus "gamepiecebus" (Robot.gamepiecebus)
+├─ FL Drive / Steer / CANcoder          └─ Nothing yet (held the 2026 mechanisms);
+├─ FR Drive / Steer / CANcoder             default bus in CTREConfig
+├─ BL Drive / Steer / CANcoder
+├─ BR Drive / Steer / CANcoder          CAN Bus "rio" (Robot.riobus)
+└─ Pigeon 2 IMU (2)                     └─ Nothing (was the climber)
 ```
 
-**Why**: Swerve drives generate heavy CAN traffic (8 motors + 4 encoders + 1 gyro updating at 250Hz). A dedicated CAN bus prevents this from starving other devices of bandwidth.
+The swerve CAN IDs live in `frc.robot.util.Constants` and are currently **placeholders (all 0)** until the 2027 robot's IDs are set.
 
-Always use `Robot.riobus` and `Robot.drivebus` static fields. The string constants in `frc.robot.util.Constants` are deprecated.
+**Why**: Swerve drives generate heavy CAN traffic (8 motors + 4 encoders + 1 gyro updating at 250Hz). A dedicated CAN bus keeps it from starving other devices of bandwidth.
 
 ## File Organization
 
@@ -188,40 +156,37 @@ Each subsystem is organized in its own package:
 ```
 subsystems/
   drive/
-    SwerveSubsystem.java     # Main subsystem class
+    SwerveSubsystem.java      # Main subsystem class
     SwerveConstants.java      # Constants for this subsystem
     Odometry.java             # Related helper subsystem
     generated/
       TunerConstants.java     # Auto-generated, do not edit
-  vision/
-    LimelightSubsystem.java
-    LimelightConstants.java
-  shooter/
-    ShooterSubsystem.java
-    ShooterConstants.java
+  simulation/
+    MapleSimSwerveDrivetrain.java
+    MapSimSwerveTelemetry.java
 ```
 
 ### Library vs Robot Code
 
 - `frc.lib` — Reusable utilities not specific to this robot (could be used on any FRC robot)
 - `frc.robot` — Robot-specific code
-- `frc.robot.util` — Robot-specific utilities (ControlBoard, FieldConstants)
-- `org.ironmaple.simulation` — Third-party simulation code bundled in-tree
+- `frc.robot.util` — Robot-specific utilities (ControlBoard, Dashboard, Constants, FieldConstants)
+- `org.ironmaple` — Third-party simulation code, kept as a source copy
 
 ## Data Flow
 
 ### Telemetry Pipeline
 
 ```
-Subsystems → SmartDashboard/NetworkTables → Dashboard (Elastic/Shuffleboard/AdvantageScope)
+Subsystems ─┬─ Logger.recordOutput(...) ──► AdvantageKit: .wpilog file + NT4 (AdvantageScope)
+            └─ Dashboard.put*(...) ──────► NetworkTables (Elastic)
 ```
 
+AdvantageKit's `Logger` records everything for AdvantageScope and log replay. `Dashboard` is the one place for Elastic values, because WPILib 2027 removed `SmartDashboard`. It still publishes under `/SmartDashboard/...`, except the `Field` widget, which goes through the 2027 Telemetry API and lands at `/Telemetry/Field`. See `UPGRADE_2027.md` for the planned key change.
+
 Key telemetry published:
-- `Swerve/Pose x`, `Swerve/Pose y`, `Swerve/Rotation` — robot pose from SwerveSubsystem
-- `Odometry/X`, `Odometry/Y`, `Odometry/Rotation` — robot pose from Odometry
-- `Pigeon Yaw/Pitch/Roll` — IMU readings
-- `Interpolating?` — whether both Limelights have AprilTag targets
-- `Superstructure/loopCycleTime` — state machine timing
+- `Swerve/*` (AdvantageKit) — pose, module velocities/targets/positions, chassis velocity, Pigeon pitch/roll/yaw rate, stability flags
+- `Swerve/Pose x`, `Swerve/Pose y`, `Swerve/Rotation` (Dashboard) — robot pose
+- `Robot G-FORCE`, `Collision` (Dashboard) — collision detection
+- `Odometry/*`, `Vision/*` — fused pose and vision stats (Odometry is WIP)
 - `Field` — Field2d visualization data
-- `DriveState/*` — full swerve module states (simulation telemetry)
-- `FieldSimulation/Fuel` — game piece positions (simulation only)

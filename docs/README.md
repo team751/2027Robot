@@ -1,6 +1,8 @@
-# Team 751 - 2026 Robot Documentation
+# Team 751 - 2027 Robot Documentation
 
-Welcome to the documentation for FRC Team 751's 2026 REBUILT season robot code.
+Documentation for FRC Team 751's 2027 robot code. The repo was seeded from the 2026 (REBUILT) robot, imported to WPILib 2027, and then cleared of all 2026 game code. What's left is the part that carries over between seasons: swerve drive, odometry, dashboard and logging, the shared library classes, and the simulation plumbing. See [`UPGRADE_2027.md`](../UPGRADE_2027.md) for the import history and open items.
+
+> **The build is currently broken.** `Odometry` still uses the deleted Limelight classes and is being rewritten for PhotonVision. See [Vision & Odometry](vision-and-odometry.md).
 
 ## Documentation Index
 
@@ -9,13 +11,13 @@ Welcome to the documentation for FRC Team 751's 2026 REBUILT season robot code.
 | [Getting Started](getting-started.md) | Setup guide for new developers: tools, environment, building, deploying |
 | [Architecture Overview](architecture.md) | High-level system design, control flow, and design patterns |
 | [Swerve Drive](swerve-drive.md) | Swerve drivetrain: hardware, CTRE Phoenix 6 API, tuning, operator controls |
-| [Vision & Odometry](vision-and-odometry.md) | Limelight cameras, AprilTag localization, pose estimation, sensor fusion |
-| [Autonomous](autonomous.md) | PathPlanner setup, auto routines, path creation, trajectory following |
+| [Vision & Odometry](vision-and-odometry.md) | Pose estimation and sensor fusion (vision being rewritten) |
+| [Autonomous](autonomous.md) | PathPlanner setup, path creation, trajectory following |
 | [Simulation](simulation.md) | MapleSim physics simulation, AdvantageScope visualization, running in sim |
-| [Subsystems Reference](subsystems.md) | Detailed reference for every subsystem: Superstructure, Shooter, etc. |
+| [Subsystems Reference](subsystems.md) | Reference for the current subsystems, plus a template for new ones |
 | [Utilities](utilities.md) | Library classes: TunableParameter, PS5Controller, CTREConfig, CTREUtil |
-| [Field Constants](field-constants.md) | 2026 REBUILT field geometry, AprilTag layout, scoring zones |
-| [External Resources](external-resources.md) | Links to all vendor docs, APIs, game manual, and learning resources |
+| [Field Constants](field-constants.md) | Field coordinate system (2027 field elements not added yet) |
+| [External Resources](external-resources.md) | Links to vendor docs, APIs, and learning resources |
 
 ## Quick Reference
 
@@ -34,9 +36,9 @@ Welcome to the documentation for FRC Team 751's 2026 REBUILT season robot code.
 ```
 
 **Team Number:** 751
-**Game:** 2026 REBUILT
-**Language:** Java 17
-**Framework:** WPILib Command-Based + CTRE Phoenix 6 Swerve
+**Game:** 2027 (not released yet)
+**Language:** Java 25
+**Framework:** WPILib 2027 alpha 8 (Systemcore) Command-Based + CTRE Phoenix 6 Swerve + AdvantageKit
 
 ## Project Structure
 
@@ -46,38 +48,32 @@ src/main/java/
     lib/                          # Reusable utility classes
       CTREConfig.java             # CTRE device configuration builder
       CTREUtil.java               # CTRE retry/error handling
-      PS5Controller.java          # PS5 DualSense controller wrapper
-      TunableParameter.java       # Live SmartDashboard tuning
+      PS5Controller.java          # PS5 controller wrapper
+      TunableParameter.java       # Live tuning (not working on 2027 yet)
     robot/
-      Constants.java              # Global constants (mostly unused)
+      Constants.java              # Empty WPILib stub (not used)
       Main.java                   # Entry point (do not modify)
-      Robot.java                  # TimedRobot lifecycle, CAN bus definitions
+      Robot.java                  # LoggedRobot lifecycle, logger setup, CAN bus definitions
+      RobotContainer.java         # Auto chooser
       subsystems/
-        Superstructure.java       # Central state machine coordinator
         drive/
-          Odometry.java           # Vision + wheel odometry fusion
+          Odometry.java           # Vision + wheel odometry fusion (WIP)
           SwerveConstants.java    # Drive speed limits, PathPlanner config
           SwerveSubsystem.java    # Swerve drive subsystem (singleton)
           generated/
             TunerConstants.java   # Tuner X generated swerve config
-        shooter/
-          ShooterConstants.java   # Shooter motor config (commented out)
-          ShooterSubsystem.java   # Shooter state machine (commented out)
+            OldTunerConstants.java  # Backup of an older generated config
         simulation/
-          ElevatorWristSim.java   # Mechanism2d elevator/wrist viz
-          MapleSimSwerveDrivetrain.java  # CTRE↔MapleSim bridge
-          MapSimSwerveTelemetry.java     # Sim telemetry publisher
-        vision/
-          LimelightConstants.java # Camera IPs, offsets, names
-          LimelightSubsystem.java # Dual Limelight AprilTag subsystem
+          MapleSimSwerveDrivetrain.java  # CTRE ↔ MapleSim bridge
+          MapSimSwerveTelemetry.java     # Sim telemetry publisher (not registered)
       util/
-        Constants.java            # Deprecated CAN bus strings
+        Constants.java            # CAN IDs (swerve only, placeholders)
         ControlBoard.java         # Controller bindings, drive request
-        FieldConstants.java       # 2026 field geometry from AprilTags
-        LimelightHelpers.java     # Limelight NetworkTables helper (v1.14)
-  org/ironmaple/                  # MapleSim physics sim (bundled in-tree)
+        Dashboard.java            # All dashboard values go through here
+        FieldConstants.java       # Empty; 2027 field not added yet
+  org/ironmaple/                  # MapleSim physics sim (source copy, ported to 2027)
     simulation/
-      SimulatedArena.java         # Central physics world
+      SimulatedArena.java         # Central physics world (no 2027 arena yet)
       IntakeSimulation.java       # Game piece intake sim
       Goal.java                   # Scoring target simulation
       drivesims/                  # Drive train simulation
@@ -85,12 +81,7 @@ src/main/java/
       motorsims/                  # Motor simulation
     utils/                        # Math and field mirroring utilities
 
-src/main/deploy/
-  pathplanner/                    # PathPlanner auto routines and paths
-    autos/                        # Auto routine definitions (.auto)
-    paths/                        # Path definitions (.path)
-    settings.json                 # PathPlanner robot configuration
-    navgrid.json                  # Navigation grid for pathfinding
+src/main/deploy/                  # Files copied to the Systemcore (only example.txt for now)
 
 vendordeps/                       # Vendor dependency JSON files
 ```

@@ -6,9 +6,10 @@ This guide walks you through setting up your development environment and getting
 
 ### Required Software
 
-1. **WPILib 2026** (includes VS Code, Java 17 JDK, and Gradle)
-   - Download from [WPILib Installation Guide](https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-2/wpilib-setup.html)
-   - This installs everything you need: VS Code with WPILib extensions, Java 17 JDK, Gradle, and the WPILib libraries
+1. **WPILib 2027 alpha 8** (includes VS Code, the Java 25 JDK, and Gradle)
+   - Download from the [allwpilib releases](https://github.com/wpilibsuite/allwpilib/releases) (2027 alphas aren't on the main install guide)
+   - Needs 64-bit Windows 11, macOS 15+, or Ubuntu 26.04. Windows 10 is not supported.
+   - The project needs **Java 25**. Gradle fails before compiling on any other JDK, so point `JAVA_HOME` at the JDK WPILib installs if your system Java is different.
 
 2. **Git** for version control
    - macOS: `xcode-select --install` or [git-scm.com](https://git-scm.com/)
@@ -17,6 +18,7 @@ This guide walks you through setting up your development environment and getting
 3. **CTRE Phoenix Tuner X** (for motor controller configuration)
    - Download from the [Microsoft Store](https://apps.microsoft.com/store/detail/phoenix-tuner-x/9NVV4PWDW27Z) or [CTRE Downloads](https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/index.html)
    - Required to configure motor IDs, tune PIDs, and generate swerve constants
+   - Phoenix 6 `26.70.0-alpha-2` needs device firmware 26.70.x
 
 4. **PathPlanner** (for autonomous path design)
    - Download from [pathplanner.dev](https://pathplanner.dev/) or the Microsoft Store
@@ -24,15 +26,14 @@ This guide walks you through setting up your development environment and getting
 
 ### Optional but Recommended
 
-- **AdvantageScope** - Data visualization and replay tool ([docs.advantagescope.org](https://docs.advantagescope.org/))
-- **Elastic Dashboard** - Alternative to SmartDashboard/Shuffleboard
-- **Limelight Web Interface** - Access at `http://10.7.51.71:5801` (front) or `http://10.7.51.75:5801` (back)
+- **AdvantageScope** - Data visualization and log replay tool ([docs.advantagescope.org](https://docs.advantagescope.org/)), included with WPILib
+- **Elastic** - Driver dashboard, included with WPILib
 
 ## Cloning the Repository
 
 ```bash
 git clone <repository-url>
-cd 2026Robot
+cd 2027Robot
 ```
 
 ## Building the Code
@@ -49,10 +50,12 @@ gradlew.bat build
 
 The first build will take several minutes to download dependencies. Subsequent builds are much faster.
 
+> The build is currently broken while `Odometry` is rewritten for PhotonVision. See [Vision & Odometry](vision-and-odometry.md).
+
 ### Common Build Commands
 
 ```bash
-# Full build with formatting check
+# Full build (compile + tests)
 ./gradlew build
 
 # Build without running tests
@@ -61,35 +64,30 @@ The first build will take several minutes to download dependencies. Subsequent b
 # Format all code (Google Java Format via Spotless)
 ./gradlew spotlessApply
 
-# Check if code is formatted correctly (CI will fail if not)
+# Check if code is formatted correctly (CI runs this)
 ./gradlew spotlessCheck
 
 # Clean build artifacts
 ./gradlew clean
 ```
 
+CI runs `./gradlew build` and `./gradlew spotlessCheck` on Java 25 for every push and pull request. `spotlessApply` isn't part of the build, so run it before you push.
+
 ## Deploying to the Robot
 
-### Connection Methods
-
-1. **USB**: Connect a USB-A to USB-B cable from your laptop to the RoboRIO
-2. **Wi-Fi**: Connect to the robot's radio (`751` network)
-3. **Ethernet**: Direct ethernet to the robot's radio
-
-### Deploy Command
+The robot runs on a **Systemcore** (WPILib 2027 has no roboRIO support).
 
 ```bash
-# Deploy robot code to the RoboRIO
 ./gradlew deploy
 ```
 
-This compiles the code, creates a JAR, and uploads it to the RoboRIO at `/home/lvuser/`. The robot code starts automatically after deploy.
+This compiles the code and uploads it to the Systemcore, which GradleRIO finds by its default host name for team 751. Files in `src/main/deploy/` are copied to `/home/systemcore/deploy` on the robot. Running on a robot needs Systemcore image 14 or later and FIRST Driver Station alpha 7 or later.
 
 ### Troubleshooting Deploy
 
-- **Can't find roboRIO**: Make sure you're connected via USB/Wi-Fi/Ethernet. The RoboRIO should be at `10.7.51.2`.
+- **Can't find the Systemcore**: Make sure you're connected to the robot's network, and that `.wpilib/wpilib_preferences.json` has team number 751.
 - **Build fails**: Run `./gradlew build` first to see compilation errors
-- **Old code running**: Try `./gradlew deploy --offline` or restart the robot
+- **Old code running**: Restart the robot code from the Driver Station or redeploy
 
 ## Running Simulation
 
@@ -104,20 +102,14 @@ This opens:
 1. **Simulation GUI** - Shows robot state, lets you enable/disable modes
 2. **Simulated Driver Station** - Acts as the FRC Driver Station
 
+> The drivetrain sim won't start right now: there is no 2027 maple-sim arena yet, so `SimulatedArena.getInstance()` throws. See [Simulation](simulation.md).
+
 ### Using Simulation
 
 1. In the Simulation GUI, drag "Autonomous" or "Teleop" to the robot state
 2. Open **AdvantageScope** and connect to `localhost` (NetworkTables) to visualize the robot
-3. The MapleSim physics engine simulates swerve drive physics, game pieces, and field collisions
+3. The MapleSim physics engine simulates swerve drive physics and field collisions
 4. Use a gamepad connected to your computer to drive in teleop
-
-### Simulation Architecture
-
-The simulation uses **MapleSim** (powered by the dyn4j physics engine) running at 200Hz on a separate thread. It simulates:
-- Swerve module physics (drive motors, steer motors, wheel friction)
-- Robot collision body (30"x30" bumpers, 110 lbs)
-- Game piece interactions (fuel pickup via intake simulation)
-- Field obstacles (hubs, outposts, barriers)
 
 See [Simulation Documentation](simulation.md) for details.
 
@@ -125,28 +117,26 @@ See [Simulation Documentation](simulation.md) for details.
 
 ### Package Structure
 
-- `frc.robot` - Main robot code (Robot, Main, Constants)
-- `frc.robot.subsystems` - All subsystems (Superstructure, drive, vision, etc.)
-- `frc.robot.subsystems.drive` - Swerve drive code
-- `frc.robot.subsystems.vision` - Limelight vision processing
+- `frc.robot` - Main robot code (Robot, Main, RobotContainer)
+- `frc.robot.subsystems.drive` - Swerve drive and odometry
 - `frc.robot.subsystems.simulation` - Simulation-only code
-- `frc.robot.subsystems.shooter` - Shooter subsystem (currently commented out)
-- `frc.robot.util` - Utility classes (ControlBoard, FieldConstants, LimelightHelpers)
+- `frc.robot.util` - Utility classes (ControlBoard, Dashboard, Constants, FieldConstants)
 - `frc.lib` - Reusable library classes (PS5Controller, TunableParameter, CTRE utilities)
-- `org.ironmaple.simulation` - MapleSim physics engine (bundled in-tree)
+- `org.ironmaple` - MapleSim physics engine (source copy)
 
 ### Key Design Patterns
 
 1. **Singleton Pattern** - All subsystems use `getInstance()`. Never call `new SubsystemName()`.
 2. **Command-Based** - Uses WPILib's command-based framework. Subsystems define capabilities, commands compose behavior.
-3. **Request-Based State Machines** - Subsystems like Superstructure use `requestState()` methods to transition between states.
-4. **Separation of Constants** - Each subsystem has its own constants file (e.g., `SwerveConstants.java`, `LimelightConstants.java`).
+3. **Request-Based State Machines** - Mechanism subsystems use `request*()` methods to transition between states.
+4. **Separation of Constants** - Each subsystem has its own constants file (e.g., `SwerveConstants.java`).
+5. **Dashboard** - Put dashboard values through `frc.robot.util.Dashboard`, never `SmartDashboard` (WPILib 2027 removed it).
 
 ## Common Development Tasks
 
 ### Adding a New Subsystem
 
-1. Create `NewSubsystem.java` in the appropriate package under `frc.robot.subsystems`
+1. Create `NewSubsystem.java` in a new package under `frc.robot.subsystems`
 2. Extend `SubsystemBase`
 3. Add the singleton pattern:
    ```java
@@ -157,8 +147,10 @@ See [Simulation Documentation](simulation.md) for details.
    }
    private NewSubsystem() { /* constructor */ }
    ```
-4. Initialize in `Robot.java` constructor: `NewSubsystem.getInstance();`
-5. Create a constants file if needed (e.g., `NewSubsystemConstants.java`)
+4. Initialize in the `Robot.java` constructor if it has to exist before anything else calls `getInstance()`
+5. Create a constants file if needed (e.g., `NewSubsystemConstants.java`), and add CAN IDs to `frc.robot.util.Constants`
+
+See [Subsystems Reference](subsystems.md) for a full template.
 
 ### Adding a Controller Binding
 
@@ -172,22 +164,13 @@ See [Simulation Documentation](simulation.md) for details.
 
 ### Adding a PathPlanner Auto
 
-1. Open PathPlanner GUI
+1. Open the PathPlanner GUI on this project (the `src/main/deploy/pathplanner/` folder was deleted, so the first save recreates it and its `settings.json`)
 2. Create paths in the Paths tab
 3. Compose paths into autos in the Autos tab
 4. Save - files are stored in `src/main/deploy/pathplanner/`
-5. The auto chooser in SmartDashboard automatically picks up new autos
+5. The auto chooser picks up new autos automatically
 
-### Tuning a Value at Runtime
-
-Use `TunableParameter` to adjust values from SmartDashboard without redeploying:
-
-```java
-new TunableParameter("Shooter/Speed", 12.0, (value) -> {
-    // Called whenever the value changes in SmartDashboard
-    this.shooterSpeed = value;
-});
-```
+See [Autonomous](autonomous.md) for details.
 
 ## Getting Help
 
