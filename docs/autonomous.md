@@ -2,15 +2,17 @@
 
 This document covers how autonomous routines work, how PathPlanner is integrated, and how to create new autonomous paths and routines.
 
+> **There are no autos yet.** The 2026 paths, autos, `settings.json` and `navgrid.json` were deleted with the rest of the 2026 game code, so `src/main/deploy/pathplanner/` doesn't exist right now. The auto chooser only offers "None" until new autos are added.
+
 ## Overview
 
-During the autonomous period (first portion of each match), the robot runs pre-programmed routines without driver input. This project uses [PathPlanner](https://pathplanner.dev/) for path creation and trajectory following.
+During the autonomous period (first portion of each match), the robot runs pre-programmed routines without driver input. This project uses [PathPlanner](https://pathplanner.dev/) (PathPlannerLib `2027.0.0-alpha-4.1`) for path creation and trajectory following.
 
 ### How It Works
 
-1. **Before the match**: The drive team selects an autonomous routine from SmartDashboard's "Auto Chooser" dropdown
+1. **Before the match**: The drive team selects an autonomous routine from the "Auto Chooser" on the dashboard
 2. **Auto starts**: `Robot.autonomousInit()` schedules the selected command
-3. **During auto**: PathPlanner follows the trajectory, calling `SwerveSubsystem.drive()` with calculated speeds
+3. **During auto**: PathPlanner follows the trajectory, calling `SwerveSubsystem.drive()` with calculated velocities
 4. **Auto ends**: `Robot.autonomousExit()` cancels the auto command
 
 ## PathPlanner Integration
@@ -23,44 +25,45 @@ PathPlanner's `AutoBuilder` is configured in the `SwerveSubsystem` constructor:
 AutoBuilder.configure(
     this::getPose,                     // How to get current robot pose
     this::resetPose,                   // How to reset odometry (for starting position)
-    this::getRobotRelativeSpeeds,      // How to get current chassis speeds
+    this::getRobotRelativeSpeeds,      // How to get current chassis velocities
     this::drive,                       // How to command the drivetrain
     new PPHolonomicDriveController(
-        new PIDConstants(0.5, 0.0, 0.0),   // Translation PID (proportional only)
-        new PIDConstants(0.3, 0.0, 0.0)    // Rotation PID (proportional only)
+        new PIDConstants(5, 0.0, 0.04),    // Translation PID
+        new PIDConstants(5, 0.0, 0.0)      // Rotation PID
     ),
     SwerveConstants.robotConfig,       // Robot physical configuration
-    () -> isRedAlliance(),             // Flip paths for red alliance
+    () -> false,                       // Alliance flip supplier (flipping is turned off)
     this                               // Subsystem requirement
 );
 ```
 
 ### Drive Method for Autonomous
 
-PathPlanner calls the `drive()` method with robot-relative `ChassisSpeeds` and `DriveFeedforwards`:
+PathPlanner calls the `drive()` method with robot-relative `ChassisVelocities` and `DriveFeedforwards`:
 
 ```java
-private void drive(ChassisSpeeds robotSpeeds, DriveFeedforwards feedForward) {
-    this.setControl(m_pathApplyRobotSpeeds.withSpeeds(robotSpeeds));
+private void drive(ChassisVelocities robotSpeeds, DriveFeedforwards feedForward) {
+    this.setControl(m_pathApplyRobotSpeeds.withVelocity(robotSpeeds));
 }
 ```
 
-The `ApplyRobotSpeeds` request uses **velocity drive** (closed-loop) and **position steer** (closed-loop) for maximum path accuracy.
+The `ApplyRobotVelocity` request uses **velocity drive** (closed-loop) and **position steer** (closed-loop) for maximum path accuracy. The feedforwards are not used.
 
 ### Auto Chooser
 
-The auto chooser is built in `Robot.robotInit()`:
+The auto chooser is built in the `RobotContainer` constructor:
 
 ```java
-autoChooser = AutoBuilder.buildAutoChooser();
-SmartDashboard.putData("Auto Chooser", autoChooser);
+autoChooser = new LoggedNetworkChooser<>("Auto Chooser", AutoBuilder.buildAutoChooser());
 ```
 
-This automatically scans `src/main/deploy/pathplanner/autos/` for all `.auto` files and creates a dropdown selector. No code changes are needed when adding new auto files.
+WPILib 2027 removed `SendableChooser`, so PathPlanner's `buildAutoChooser()` returns a `Selectable<Command>`. AdvantageKit's `LoggedNetworkChooser` wraps it so the selected auto is recorded in the log. It scans `src/main/deploy/pathplanner/autos/` for all `.auto` files, so no code changes are needed when adding new auto files.
+
+Elastic currently shows the chooser through WPILib alpha 8's `Selectable` compatibility shim, which is planned to be removed before kickoff (see `UPGRADE_2027.md`).
 
 ### Alliance Flipping
 
-PathPlanner automatically mirrors paths for the Red alliance. The `AutoBuilder.configure()` call includes a supplier that returns `true` when the robot is on Red alliance. This flips all coordinates so paths designed for Blue also work on Red.
+The flip supplier in `AutoBuilder.configure()` always returns `false`, so PathPlanner does **not** mirror paths for the Red alliance. Red autos need their own path files (see "Mirroring Autos" in `.claude/CLAUDE.md`).
 
 ## Robot Configuration
 
@@ -72,95 +75,43 @@ The PathPlanner robot configuration is defined in two places:
 // PathPlanner RobotConfig
 ModuleConfig moduleConfig = new ModuleConfig(
     0.05,                           // Wheel radius (meters)
-    10,                             // Max module speed (m/s)
+    10,                             // Max drive velocity (m/s)
     1.0,                            // Wheel COF
     DCMotor.getKrakenX60Foc(1),     // Drive motor model
-    30400,                          // Drive motor max RPM
+    30400,                          // Drive current limit (amps)
     1                               // Number of drive motors per module
 );
 
 Translation2d[] moduleOffsets = {
-    new Translation2d(-0.263525, 0.263525),   // FL
-    new Translation2d(0.263525, 0.263525),    // FR
-    new Translation2d(-0.263525, -0.263525),  // BL
-    new Translation2d(0.263525, -0.263525)    // BR
+    new Translation2d(-0.263525, 0.263525),
+    new Translation2d(0.263525, 0.263525),
+    new Translation2d(-0.263525, -0.263525),
+    new Translation2d(0.263525, -0.263525)
 };
 
 RobotConfig robotConfig = new RobotConfig(50, 5, moduleConfig, moduleOffsets);
 // Mass: 50 kg, MOI: 5 kg*m^2
 ```
 
-### In PathPlanner GUI (settings.json)
+This is the configuration used at runtime.
 
-```json
-{
-    "robotWidth": 0.9,
-    "robotLength": 0.9,
-    "holonomicMode": true,
-    "defaultMaxVel": 3.084,
-    "defaultMaxAccel": 5.3,
-    "defaultMaxAngVel": 540.0,
-    "defaultMaxAngAccel": 720.0,
-    "robotMass": 49.8,
-    "robotMOI": 6.883,
-    "driveMotorType": "krakenX60",
-    "driveCurrentLimit": 60.0,
-    "wheelCOF": 1.2,
-    "maxDriveSpeed": 5.45
-}
-```
+### In the PathPlanner GUI (settings.json)
 
-**Important**: Keep these two configurations in sync. The code configuration is used at runtime; the GUI configuration is used for path generation visualization.
+The GUI keeps its own robot settings (size, mass, MOI, max velocities, module positions) in `src/main/deploy/pathplanner/settings.json`. That file was deleted, so set it up again in the GUI's settings for the 2027 robot. Keep it in sync with `SwerveConstants.robotConfig`: the GUI uses its copy for path generation, and the robot uses the code's copy.
 
 ## File Structure
 
 ```
-src/main/deploy/pathplanner/
-  settings.json     # Robot configuration for PathPlanner GUI
-  navgrid.json      # Navigation grid for obstacle avoidance
+src/main/deploy/pathplanner/      # recreated by the PathPlanner GUI
+  settings.json     # Robot configuration for the PathPlanner GUI
+  navgrid.json      # Navigation grid for pathfinding
   autos/            # Autonomous routines (.auto files)
-    Forward.auto
-    Auto1blue.auto
-    Test Auto.auto
-    red8path.auto
-    redtestauto.auto
   paths/            # Individual path segments (.path files)
-    Forward Path.path
-    Park.path
-    Score Intake.path
-    Scoredepotblue.path
-    Startingpath.path
-    grabdepotp1.path
-    grabdepotbluepart2.path
-    intake.path
-    intakepart2.path
-    red 8.path
-    red test1.path
 ```
 
 ### Auto Files (.auto)
 
 Auto files define a sequence of commands to execute. They can include path-following commands, named commands, and parallel/sequential groups.
-
-Example (`Forward.auto`):
-```json
-{
-    "version": "2025.0",
-    "command": {
-        "type": "sequential",
-        "data": {
-            "commands": [
-                {
-                    "type": "path",
-                    "data": { "pathName": "Forward Path" }
-                }
-            ]
-        }
-    },
-    "resetOdom": false,
-    "choreoAuto": false
-}
-```
 
 ### Path Files (.path)
 
@@ -188,23 +139,23 @@ Download PathPlanner from [pathplanner.dev](https://pathplanner.dev/) and open t
 3. Add path-following commands by referencing saved paths
 4. Add named commands (must be registered in code - see below)
 5. Use sequential/parallel groups to compose complex routines
-6. Save the auto (stored as `.auto` in `src/main/deploy/pathplanner/autos/`)
+6. Make sure **reset odometry is turned off** (the team rule for all autos)
+7. Save the auto (stored as `.auto` in `src/main/deploy/pathplanner/autos/`)
 
 ### Step 4: Register Named Commands (Optional)
 
-If your auto uses named commands (e.g., "shoot", "intake"), register them in code:
+If your auto uses named commands (e.g., "shoot", "intake"), register them in the `RobotContainer` constructor. No named commands are registered right now.
 
 ```java
-NamedCommands.registerCommand("shoot", new InstantCommand(() -> shooter.requestShoot()));
 NamedCommands.registerCommand("intake", new InstantCommand(() -> intake.requestIntake()));
 ```
 
-This should be done before `AutoBuilder.buildAutoChooser()` is called (e.g., in `robotInit()`).
+This must happen before `AutoBuilder.buildAutoChooser()` is called. PathPlanner skips (with a warning) any named command that isn't registered.
 
 ### Step 5: Test
 
 1. Deploy to the robot or run in simulation
-2. Select your new auto from the "Auto Chooser" in SmartDashboard
+2. Select your new auto from the "Auto Chooser" on the dashboard
 3. Enable autonomous mode
 4. Watch the robot follow the path and verify behavior
 
@@ -216,24 +167,18 @@ If the robot deviates from the planned path:
 
 | Problem | Solution |
 |---------|----------|
-| Robot consistently lags behind path | Increase translation kP (currently 0.5) |
-| Robot overshoots waypoints | Decrease translation kP or add kD |
-| Robot heading doesn't match plan | Increase rotation kP (currently 0.3) |
+| Robot consistently lags behind path | Increase translation kP (currently 5) |
+| Robot overshoots waypoints | Decrease translation kP or add kD (currently 0.04) |
+| Robot heading doesn't match plan | Increase rotation kP (currently 5) |
 | Robot heading oscillates | Decrease rotation kP or add rotation kD |
 
 ### Velocity/Acceleration Limits
 
-Adjust in `SwerveConstants.AutoConstants`:
-- `kMaxSpeedMetersPerSecond` = 7.0 m/s (theoretical max for paths)
-- `kMaxAccelerationMetersPerSecondSquared` = 2.5 m/s^2
-
-And in PathPlanner GUI's `settings.json`:
-- `defaultMaxVel` = 3.084 m/s (conservative default for path generation)
-- `defaultMaxAccel` = 5.3 m/s^2
+Path velocity and acceleration limits are set per path, or as defaults in the PathPlanner GUI's settings. `SwerveConstants.AutoConstants` (7.0 m/s, 5.5 m/s²) is not used by PathPlanner.
 
 ### Starting Position
 
-Set `"resetOdom": true` in the `.auto` file to reset the robot's position to the path's starting waypoint when the auto begins. This is important if the robot's starting position varies between matches.
+Leave `"resetOdom"` off in every `.auto` file unless you've been told otherwise. With it off, the robot keeps the pose it already has instead of jumping to the path's starting waypoint.
 
 ## PathPlanner Documentation
 
