@@ -12,50 +12,22 @@ These are general-purpose utilities that could be reused across FRC projects.
 
 **File**: `frc/lib/TunableParameter.java`
 
-Enables live-tuning of numeric values via SmartDashboard without redeploying code. Each `TunableParameter` publishes a number to SmartDashboard and monitors it for changes. When the value changes on the dashboard, a callback fires.
+Meant for live-tuning numeric values from the dashboard without redeploying: each parameter publishes a number, and `updateAll()` calls its callback when the value changes.
 
-#### How It Works
-
-```java
-// 1. Create a tunable parameter (auto-registers itself)
-new TunableParameter("Shooter/Speed", 12.0, (value) -> {
-    this.shooterVoltage = value;
-});
-
-// 2. Every robot periodic cycle, poll for changes
-TunableParameter.updateAll();  // Called in Robot.robotPeriodic()
-```
-
-#### Internal Design
-
-- All `TunableParameter` instances auto-register into a static `ArrayList<TunableParameter>`
-- `updateAll()` iterates through every registered parameter and calls `fetch()`
-- `fetch()` reads the current SmartDashboard value and compares to the cached value
-- Only fires the callback when the value actually changes (uses `!=` comparison)
-- Initial value is pushed to SmartDashboard in the constructor
+> **Not working on WPILib 2027.** `SmartDashboard` is gone, so its `putNumber`/`getNumber` calls are commented out, and `fetch()` reads a hardcoded `0.0`. If `updateAll()` were called (it's commented out in `Robot.robotPeriodic()`), every callback would get 0. The 2027 replacement is WPILib's Tunables API.
 
 #### API
 
 | Method / Constructor | Description |
 |---------------------|-------------|
-| `TunableParameter(String name, double initialValue, DoubleConsumer callback)` | Creates a tunable parameter, publishes to SmartDashboard, auto-registers |
-| `static updateAll()` | Polls all registered parameters for changes. Call every periodic cycle. |
+| `TunableParameter(String name, double initialValue, DoubleConsumer callback)` | Creates a tunable parameter and auto-registers it |
+| `static updateAll()` | Polls all registered parameters for changes |
 
-#### Usage Examples
+#### Internal Design
 
-```java
-// PID tuning
-new TunableParameter("Drive/kP", 0.5, (v) -> pidController.setP(v));
-new TunableParameter("Drive/kD", 0.01, (v) -> pidController.setD(v));
-
-// Speed adjustment
-new TunableParameter("Intake/Voltage", 8.0, (v) -> intakeVoltage = v);
-```
-
-#### Best Practices
-
-- Always use descriptive names with category prefixes (e.g., `"Shooter/Speed"`)
-- Remove or replace with constants before competition (SmartDashboard polling has overhead)
+- All `TunableParameter` instances auto-register into a static `ArrayList<TunableParameter>`
+- `updateAll()` iterates through every registered parameter and calls `fetch()`
+- `fetch()` compares the current value to the cached one and fires the callback only when it changed
 - The callback is NOT called on construction — only when the value changes at runtime
 
 ---
@@ -64,7 +36,9 @@ new TunableParameter("Intake/Voltage", 8.0, (v) -> intakeVoltage = v);
 
 **File**: `frc/lib/PS5Controller.java`
 
-A custom wrapper around WPILib's `Joystick` class that provides named fields for all PS5 DualSense controller inputs with proper axis inversion.
+A wrapper around WPILib's `Joystick` for a PS5 controller running through **DS4Windows as an emulated Xbox 360 controller** (so the Driver Station can send rumble). Fields keep the PlayStation names for the physical buttons but read the Xbox (XInput) indices the Driver Station sees.
+
+> **TODO(2027):** the 2027 Driver Station uses a standard gamepad layout, so every button and axis needs checking on the real DS. DS4Windows may no longer be needed.
 
 #### Available Inputs
 
@@ -76,11 +50,11 @@ A custom wrapper around WPILib's `Joystick` class that provides named fields for
 | `rightVerticalJoystick` | `DoubleSupplier` | Right stick Y (up = positive) |
 | `rightHorizontalJoystick` | `DoubleSupplier` | Right stick X (left = positive) |
 
-**Triggers:**
+**Triggers** (analog axes, count as held past 50%):
 | Field | Type | Description |
 |-------|------|-------------|
-| `leftTrigger` | `JoystickButton` | L2 trigger |
-| `rightTrigger` | `JoystickButton` | R2 trigger |
+| `leftTrigger` | `Trigger` | L2 trigger |
+| `rightTrigger` | `Trigger` | R2 trigger |
 
 **Bumpers:**
 | Field | Type | Description |
@@ -88,28 +62,33 @@ A custom wrapper around WPILib's `Joystick` class that provides named fields for
 | `leftBumper` | `JoystickButton` | L1 bumper |
 | `rightBumper` | `JoystickButton` | R1 bumper |
 
-**Face Buttons:**
-| Field | Type | Description |
+**Face Buttons** (DS4Windows maps by position):
+| Field | Type | Xbox button |
 |-------|------|-------------|
-| `triangleButton` | `JoystickButton` | Triangle (top) |
-| `circleButton` | `JoystickButton` | Circle (right) |
-| `squareButton` | `JoystickButton` | Square (left) |
-| `crossButton` | `JoystickButton` | Cross/X (bottom) |
+| `triangleButton` | `JoystickButton` | Y |
+| `circleButton` | `JoystickButton` | B |
+| `squareButton` | `JoystickButton` | X |
+| `crossButton` | `JoystickButton` | A |
 
-**D-Pad** (using POV hat):
-| Field | Type | POV Angle |
+**D-Pad** (POV hat, compared with WPILib 2027's `POVDirection`):
+| Field | Type | Direction |
 |-------|------|-----------|
-| `dUp` | `Trigger` | 0 degrees |
-| `dRight` | `Trigger` | 90 degrees |
-| `dDown` | `Trigger` | 180 degrees |
-| `dLeft` | `Trigger` | 270 degrees |
+| `dUp` | `Trigger` | `POVDirection.UP` |
+| `dRight` | `Trigger` | `POVDirection.RIGHT` |
+| `dDown` | `Trigger` | `POVDirection.DOWN` |
+| `dLeft` | `Trigger` | `POVDirection.LEFT` |
 
 **Other:**
 | Field | Type | Description |
 |-------|------|-------------|
-| `touchpadButton` | `JoystickButton` | Touchpad press |
+| `createButton` | `JoystickButton` | Create (Xbox View/Back) |
+| `optionsButton` | `JoystickButton` | Options (Xbox Menu/Start) |
 | `leftJoystickButton` | `JoystickButton` | L3 (left stick press) |
 | `rightJoystickButton` | `JoystickButton` | R3 (right stick press) |
+
+#### Rumble
+
+`rumble(double strength)` and `rumble(DoubleSupplier strength)` return a command that rumbles the controller while it runs and stops on end (it also runs while disabled). WPILib 2027 dropped `RumbleType.kBothRumble`, so it sets the left and right motors separately.
 
 #### Usage in ControlBoard
 
@@ -117,7 +96,8 @@ A custom wrapper around WPILib's `Joystick` class that provides named fields for
 PS5Controller driver = new PS5Controller(0);  // Port 0
 
 // Button bindings
-driver.circleButton.onTrue(new InstantCommand(() -> drive.bigResetPose()));
+driver.circleButton.onTrue(
+    new InstantCommand(() -> drive.setRobotRotationByAlliance()).ignoringDisable(true));
 driver.rightBumper.whileTrue(new StartEndCommand(
     () -> preciseControl = true,
     () -> preciseControl = false
@@ -150,9 +130,9 @@ A generic builder pattern for configuring and creating CTRE Phoenix 6 devices. S
 // Define configuration
 CTREConfig<TalonFX, TalonFXConfiguration> motorConfig =
     new CTREConfig<>(TalonFXConfiguration::new)
-        .withName("Shooter Motor")
+        .withName("Example Motor")
         .withCanID(15)
-        .withBus(Robot.drivebus)
+        .withBus(Robot.gamepiecebus)
         .withOptimizeBus(true);
 
 // Configure motor settings
@@ -167,7 +147,7 @@ TalonFX motor = motorConfig.createDevice(TalonFX::new);
 #### What `createDevice()` Does
 
 1. Creates the device using the supplied constructor (`TalonFX::new`)
-2. Checks if the device is connected (logs error if not)
+2. Checks if the device is connected (the error message is commented out, so nothing is logged)
 3. Applies the configuration via `CTREUtil.applyConfiguration()`
 4. If `optimizeBus` is true AND the device is a TalonFX:
    - Sets position, velocity, voltage, stator current, supply current signals to 50Hz update rate
@@ -179,7 +159,7 @@ TalonFX motor = motorConfig.createDevice(TalonFX::new);
 |-------|------|---------|-------------|
 | `name` | `String` | `"UNNAMED"` | Human-readable device name |
 | `canID` | `int` | `0` | CAN bus ID |
-| `canbus` | `CANBus` | `Robot.riobus` | Which CAN bus the device is on |
+| `canbus` | `CANBus` | `Robot.gamepiecebus` | Which CAN bus the device is on |
 | `config` | `Config` | Supplier result | Device-specific configuration object |
 | `optimizeBus` | `boolean` | `true` | Whether to optimize CAN bus utilization |
 
@@ -205,7 +185,7 @@ Static utility methods for CTRE Phoenix 6 error handling. CTRE API calls return 
 
 | Method | Description |
 |--------|-------------|
-| `tryUntilOK(Supplier<StatusCode>, int deviceId)` | Retries a CTRE operation up to 10 times until it returns `StatusCode.OK`. Reports error via DriverStation if all retries fail. |
+| `tryUntilOK(Supplier<StatusCode>, int deviceId)` | Retries a CTRE operation up to 10 times until it returns `StatusCode.OK`. Reports an error via `DriverStationErrors` if all retries fail. |
 | `applyConfiguration(TalonFX, TalonFXConfiguration)` | Applies a TalonFX configuration with retry logic |
 | `applyConfiguration(CANrange, CANrangeConfiguration)` | Applies a CANrange configuration with retry logic |
 | `applyConfiguration(CANcoder, CANcoderConfiguration)` | Applies a CANcoder configuration with retry logic |
@@ -222,7 +202,7 @@ public static StatusCode tryUntilOK(Supplier<StatusCode> function, int deviceId)
         StatusCode code = function.get();
         if (code == StatusCode.OK) return code;
     }
-    DriverStation.reportError("Error on CTRE device " + deviceId + ": " + statusCode, true);
+    DriverStationErrors.reportError("Error calling " + function + " on ctre device id " + deviceId + ": " + statusCode, true);
     return statusCode;
 }
 ```
@@ -262,9 +242,20 @@ This handles the case where the Driver Station hasn't connected yet when the rob
 | Button | Action |
 |--------|--------|
 | Left stick | Translation (forward/backward, left/right) |
-| Right stick X | Rotation |
-| Right bumper (hold) | Precise control mode (25% speed, 50% rotation) |
-| Circle | Reset odometry to (0,0,0) |
+| Right stick X | Rotation (squared) |
+| Right bumper (hold) | Precise control mode (20% speed, 30% rotation) |
+| Circle | Reset pose to (0, 0) facing away from our alliance wall |
+| Create (hold) | Logs a `Timestamp` marker (works while disabled) |
+
+The driver's controller also rumbles when `SwerveSubsystem` detects a collision during teleop.
+
+#### Operator Bindings
+
+| Button | Action |
+|--------|--------|
+| Create (hold) | Logs a `Timestamp` marker (works while disabled) |
+
+The 2026 mechanism bindings, auto-aim and trench axis-align were deleted with the 2026 game code.
 
 #### Drive Request Configuration
 
@@ -274,30 +265,38 @@ SwerveRequest.FieldCentric driveRequest = new SwerveRequest.FieldCentric()
     .withRotationalDeadband(maxAngularSpeed * 0.1)    // 10% rotation deadband
     .withDriveRequestType(OpenLoopVoltage)             // Open-loop drive
     .withSteerRequestType(Position)                    // Closed-loop steer
-    .withDesaturateWheelSpeeds(true)                   // Prevent wheel speed saturation
+    .withDesaturateWheelVelocities(true)               // Prevent wheel velocity saturation
     .withForwardPerspective(OperatorPerspective);      // Alliance-aware
 ```
 
 #### Speed Scaling
 
 ```java
-// Base: 60% translation, 80% rotation
-velocityX = 0.6 * maxSpeed * x * scale
-velocityY = 0.6 * maxSpeed * y * scale
-rotationalRate = 0.8 * maxAngularSpeed * rot^2 * rotScale  // Squared for sensitivity
+velocityX = maxSpeed * x * scale
+velocityY = maxSpeed * y * scale
+rotationalRate = maxAngularSpeed * rot^2 * rotScale  // Squared (sign kept) for sensitivity
 
-// Precise mode: 25% translation, 50% rotation
-scale = preciseControl ? 0.25 : 1.0
-rotScale = preciseControl ? 0.50 : 1.0
+// Precise mode: 20% translation, 30% rotation
+scale = preciseControl ? 0.2 : 1.0
+rotScale = preciseControl ? 0.30 : 1.0
 ```
 
-#### Simulation Telemetry
+---
 
-In simulation, `MapSimSwerveTelemetry` is registered as a telemetry callback:
-```java
-if (Utils.isSimulation())
-    drive.registerTelemetry(new MapSimSwerveTelemetry(maxSpeed)::telemeterize);
-```
+### Dashboard
+
+**File**: `frc/robot/util/Dashboard.java`
+
+The one place for dashboard (Elastic) values, because WPILib 2027 removed `SmartDashboard`. Never call `SmartDashboard` directly.
+
+| Method | Publishes to |
+|--------|--------------|
+| `putNumber(key, value)` | `/SmartDashboard/<key>` (raw NetworkTables) |
+| `putBoolean(key, value)` | `/SmartDashboard/<key>` |
+| `putString(key, value)` | `/SmartDashboard/<key>` |
+| `putField(key, Field2d)` | `/Telemetry/<key>` (2027 Telemetry API) |
+
+Publishers are cached per key in `ConcurrentHashMap`s, because the maple-sim code calls `Dashboard` from the 200Hz sim thread. The plan is to move every method to the Telemetry API, which changes the default keys to `/Telemetry/...`; see the class Javadoc and `UPGRADE_2027.md` for the two options.
 
 ---
 
@@ -305,33 +304,12 @@ if (Utils.isSimulation())
 
 **File**: `frc/robot/util/FieldConstants.java`
 
-Defines all field geometry for the 2026 REBUILT game, derived from AprilTag positions.
-
-See [Field Constants Documentation](field-constants.md) for full details.
+Empty for now. The 2026 game elements and field size were removed, and the 2027 field hasn't been added yet. The class Javadoc keeps the WPILib coordinate convention. See [Field Constants Documentation](field-constants.md).
 
 ---
 
-### Constants (Deprecated)
+### Constants
 
 **File**: `frc/robot/util/Constants.java`
 
-Contains the deprecated `drivebus` string constant. Use `Robot.drivebus` instead.
-
-```java
-@Deprecated
-public static final String drivebus = "Drivebus";
-
-public static final boolean disableHAL = !HAL.initialize(500, 0);
-```
-
-`disableHAL` is used by `FieldConstants` to determine file paths for AprilTag layouts (deploy directory vs. source directory).
-
----
-
-### LimelightHelpers
-
-**File**: `frc/robot/util/LimelightHelpers.java`
-
-The official Limelight helper library (v1.14). This is a large file provided by Limelight that wraps NetworkTables communication.
-
-See [Vision & Odometry Documentation](vision-and-odometry.md) for usage details.
+Holds the CAN IDs (`IDConstants`). Right now it only has the swerve drive, steer and encoder IDs, and **they are all placeholders (0)** until the 2027 robot's IDs are set. `TunerConstants` reads them. `VisionConstants` is empty. (`frc.robot.Constants` is a separate, unused WPILib stub.)
