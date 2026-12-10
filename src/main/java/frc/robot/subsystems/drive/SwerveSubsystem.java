@@ -109,13 +109,14 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
         this::drive, // Method to drive the robot (now accepts DriveFeedforwards)
         controller, // Path following controller
         SwerveConstants.robotConfig, // RobotConfig
-        () -> {
-          // Boolean supplier for alliance color
-          // var alliance = MatchState.getAlliance();
-          // if (alliance.isPresent()) {
-          //   return alliance.get() == Alliance.RED;
-          // }
-          return false;
+        () -> { // Alliance color supplier for alliance flipping
+          if (!MatchState.getAlliance().isPresent()) {
+            return false;
+          } else if (MatchState.getAlliance().get() == Alliance.RED) {
+            return true;
+          } else {
+            return false;
+          }
         },
         this);
 
