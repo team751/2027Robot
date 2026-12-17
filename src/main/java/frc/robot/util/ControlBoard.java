@@ -138,4 +138,11 @@ public class ControlBoard {
         .withVelocityY(SwerveConstants.maxSpeed * y * scale)
         .withRotationalRate(rot);
   }
+
+  public boolean driveSticksMoved() {
+    if (Math.hypot(driver.leftHorizontalJoystick.getAsDouble(), driver.leftVerticalJoystick.getAsDouble()) > 0.05 || Math.abs(driver.rightHorizontalJoystick.getAsDouble()) > Math.sqrt(0.10)) {
+      return true;
+    }
+    return false;
+  }
 }
