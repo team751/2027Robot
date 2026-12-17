@@ -90,9 +90,12 @@ public class ControlBoard {
     controller.circleButton.onTrue(
         new InstantCommand(() -> drive.setRobotRotationByAlliance()).ignoringDisable(true));
 
-    controller.rightBumper.whileTrue(
-        new StartEndCommand(() -> preciseControl = true, () -> preciseControl = false)
-            .withName("Precise Control Toggle")); // Fight me owen
+    controller
+        .rightBumper
+        .and(RobotState::isTeleopEnabled)
+        .whileTrue(
+            new StartEndCommand(() -> preciseControl = true, () -> preciseControl = false)
+                .withName("Precise Control Toggle")); // Fight me owen
 
     controller.createButton.whileTrue(
         new StartEndCommand(
