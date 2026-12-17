@@ -19,6 +19,7 @@ public class ControlBoard {
   private PS5Controller operator = null;
   private SwerveSubsystem drive = SwerveSubsystem.getInstance();
   private boolean preciseControl = false;
+  private final SwerveRequest.SwerveDriveBrake xLockRequest = new SwerveRequest.SwerveDriveBrake();
 
   public boolean isBlue = false;
 
@@ -98,6 +99,11 @@ public class ControlBoard {
                 () -> Logger.recordOutput("Timestamp", true),
                 () -> Logger.recordOutput("Timestamp", false))
             .ignoringDisable(true));
+
+    controller.crossButton.and(RobotState::isTeleopEnabled).whileTrue(
+      drive.applyRequest(() -> xLockRequest)
+        .until(() -> driveSticksMoved())
+    );
 
     /* Haptics */
     new Trigger(drive::hasCollided)
