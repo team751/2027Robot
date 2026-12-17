@@ -100,10 +100,10 @@ public class ControlBoard {
                 () -> Logger.recordOutput("Timestamp", false))
             .ignoringDisable(true));
 
-    controller.crossButton.and(RobotState::isTeleopEnabled).whileTrue(
-      drive.applyRequest(() -> xLockRequest)
-        .until(() -> driveSticksMoved())
-    );
+    controller
+        .crossButton
+        .and(RobotState::isTeleopEnabled)
+        .whileTrue(drive.applyRequest(() -> xLockRequest).until(() -> driveSticksMoved()));
 
     /* Haptics */
     new Trigger(drive::hasCollided)
@@ -152,7 +152,11 @@ public class ControlBoard {
     double translationThreshold = 0.05 / scale;
     double rotationThreshold = Math.sqrt(0.10 / rotScale);
 
-    if (Math.hypot(driver.leftHorizontalJoystick.getAsDouble(), driver.leftVerticalJoystick.getAsDouble()) > translationThreshold || Math.abs(driver.rightHorizontalJoystick.getAsDouble()) > rotationThreshold) {
+    if (Math.hypot(
+                driver.leftHorizontalJoystick.getAsDouble(),
+                driver.leftVerticalJoystick.getAsDouble())
+            > translationThreshold
+        || Math.abs(driver.rightHorizontalJoystick.getAsDouble()) > rotationThreshold) {
       return true;
     }
     return false;
