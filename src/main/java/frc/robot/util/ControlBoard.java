@@ -146,7 +146,13 @@ public class ControlBoard {
   }
 
   public boolean driveSticksMoved() {
-    if (Math.hypot(driver.leftHorizontalJoystick.getAsDouble(), driver.leftVerticalJoystick.getAsDouble()) > 0.05 || Math.abs(driver.rightHorizontalJoystick.getAsDouble()) > Math.sqrt(0.10)) {
+    double scale = preciseControl ? 0.2 : 1.0;
+    double rotScale = preciseControl ? 0.30 : 1.0;
+
+    double translationThreshold = 0.05 / scale;
+    double rotationThreshold = Math.sqrt(0.10 / rotScale);
+
+    if (Math.hypot(driver.leftHorizontalJoystick.getAsDouble(), driver.leftVerticalJoystick.getAsDouble()) > translationThreshold || Math.abs(driver.rightHorizontalJoystick.getAsDouble()) > rotationThreshold) {
       return true;
     }
     return false;
