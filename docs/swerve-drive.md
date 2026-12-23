@@ -115,7 +115,7 @@ The operator perspective determines which direction "forward" means. When on Red
 1. Calls `setOperatorForwardDirection()` to rotate field-centric controls
 2. Rotates the current odometry pose by the same delta, so the robot's perceived heading stays consistent
 
-It runs in the `SwerveSubsystem` constructor (if the alliance is already known) and in `teleopInit()`. The version in `periodic()` is commented out.
+It runs in the `SwerveSubsystem` constructor (if the alliance is already known) and in `teleopStart()`. The version in `periodic()` is commented out.
 
 #### Public API
 

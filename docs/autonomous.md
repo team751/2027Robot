@@ -11,7 +11,7 @@ During the autonomous period (first portion of each match), the robot runs pre-p
 ### How It Works
 
 1. **Before the match**: The drive team selects an autonomous routine from the "Auto Chooser" on the dashboard
-2. **Auto starts**: `Robot.autonomousInit()` schedules the selected command
+2. **Auto starts**: `Robot.autonomousStart()` schedules the selected command
 3. **During auto**: PathPlanner follows the trajectory, calling `SwerveSubsystem.drive()` with calculated velocities
 4. **Auto ends**: `Robot.autonomousExit()` cancels the auto command
 

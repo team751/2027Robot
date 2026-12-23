@@ -1,16 +1,51 @@
-# WPILib 2027 upgrade (alpha 8, Systemcore only)
+# WPILib 2027 upgrade (beta 1, Systemcore only)
 
-**Status:** the import is done. On 2026-12-04 `./gradlew build` passed on Java 25. Since then the
+**Status (2026-12-22):** moved from alpha 8 to **beta 1** (`2027.1-1.0-beta`); see "Beta 1" below.
+The WPILib side is done, but **Gradle can't configure the project until CTRE, AdvantageKit and
+PathPlanner publish beta 1 vendordeps**, because beta 1's GradleRIO rejects the alpha ones.
+
+Alpha 8 history: the import was done. On 2026-12-04 `./gradlew build` passed on Java 25. Since then the
 2026 game code and the Limelight vision code were deleted, and **the build is broken until
 `Odometry` is rewritten** for PhotonVision (it still uses the deleted Limelight classes). Nothing
 has run on a Systemcore or in sim yet. Everything still open needs a running robot or a team
 decision; search `TODO(2027)` in `src` for the marked spots.
 
 Decisions made with the team: target **alpha 8** (originally alpha 7; moved to alpha 8 on
-2026-11-27, see "Why alpha 8" below; later alphas or Beta 1 are a separate step),
+2026-11-27, see "Why alpha 8" below; later alphas or Beta 1 are a separate step; moved to beta 1 on 2026-12-22),
 **Systemcore only** (no roboRIO), keep **PathPlanner** (it has a 2027 branch), use **Selectable**
 for the auto chooser, keep the dashboard tiles **and** AdvantageKit logging, upgrade only (no
 Commands v3 or other new features), and port the alliance-flip logic exactly as it is.
+
+## Beta 1 (2026-12-22)
+
+Done with the beta 1 VS Code importer's own data (`vscode-wpilib-2027.1.1-beta-1.vsix`): its Gradle
+templates and its `java_replacements.json`, which also holds the alpha → beta renames.
+
+- **Gradle:** GradleRIO `2027.1-1.0-beta`. The deploy target type is now spelled `Systemcore`
+  (was `SystemCore`). `settings.gradle` is the beta template (WPILib year folder `2027`).
+  `.wpilib/wpilib_preferences.json` uses `projectVersion: "2027.1-1"` instead of `projectYear`.
+  The Gradle wrapper (9.4.1), `gradlew` and `.vscode/settings.json` already matched the template.
+  The custom `build.gradle` additions (Spotless, akit-autolog, `replayWatch`, dyn4j) are kept.
+- **Robot mode hooks:** `disabledInit` → `disabledStart`, `autonomousInit` → `autonomousStart`,
+  `autonomousExit` → `autonomousEnd`, `teleopInit` → `teleopStart`, `simulationInit` →
+  `simulationStart`.
+- **maple-sim copy:** `RoboRioSim` → `SystemcoreSim` (`SimulatedBattery`), and
+  `org.wpilib.math.util.Units` → `org.wpilib.math.util.UnitConversions` (only used in a Javadoc
+  link in `SwerveModuleSimulationConfig`).
+- **Importer rules skipped on purpose:** `\bEncoder\b` → `QuadratureEncoder` only matched Javadoc
+  prose in `SwerveModuleSimulation` ("Drive Encoder"). The `SmartDashboard` rules only matched the
+  commented-out code in `TunableParameter` and would have added unused imports (item 9 covers it).
+- **Vendordeps:** `CommandsV2.json` is WPILib's beta 1 copy (vendordeps now declare
+  `wpilibVersion: "2027.1-1"` instead of `wpilibYear`). Phoenix 6, AdvantageKit and PathPlannerLib
+  are still the alpha builds. On 2026-12-22 `vendor-json-repo/2027.1-1` only had LumynLabs and
+  ReduxLib, AdvantageKit's newest release was still `v27.0.0-alpha-7`, and PathPlanner's update
+  URL still served `2027.0.0-alpha-4.1`. GradleRIO fails with "Vendor Dependency PathplannerLib
+  still uses legacy 'wpilibYear'" and warns that editing the JSON breaks at runtime, so wait for
+  each vendor's beta 1 build.
+- **Checked:** with the three alpha vendordeps removed (in a scratch copy), every compile error was
+  a missing CTRE/PathPlanner/AdvantageKit class or the deleted Limelight classes; there were no
+  WPILib errors, and the maple-sim copy compiled. Calls into the vendor libraries can't be checked
+  until their beta builds exist, so expect a few API fixes then.
 
 ## Why alpha 8
 
@@ -93,8 +128,9 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
 2. **Auto chooser in Elastic** (`RobotContainer.java`): it shows up through alpha 8's Selectable
    shim for now. The shim is planned to be removed before kickoff, so plan to use a 2027-aware
    dashboard widget. `Selectable` is **not thread-safe**; use it only from the main robot thread.
-3. **AdvantageKit**: the newest build is `v27.0.0-alpha-7` (2026-10-23), with no alpha 8 tag yet.
-   It compiles against alpha 8 but hasn't run. 2027 limitations to know about: alert logging
+3. **AdvantageKit**: the newest release is still `v27.0.0-alpha-7` (2026-10-23). Its beta 1 update
+   (AdvantageKit PR #311) was merged on 2026-12-21 but not released as of 2026-12-22. Alpha 7
+   compiled against alpha 8 but hasn't run. 2027 limitations to know about: alert logging
    disabled, `OpModeRobot` not supported (we use `LoggedRobot`, which is supported), console
    logging can lag, onboard IMU is not used in replay.
 4. **Log location**: `new WPILOGWriter()` with no arguments is kept (no hardcoded path). Check

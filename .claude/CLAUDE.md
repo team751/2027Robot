@@ -14,19 +14,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew replayWatch        # AdvantageKit log replay (custom JavaExec task in build.gradle)
 ```
 
-Requires **Java 25** (WPILib 2027 alpha 8 ships it; Gradle 9.4.1). Running Gradle on any other JDK fails before compiling. CI runs on Java 25 for every push/PR: `build.yml` runs `./gradlew build` and `spotless.yml` runs `./gradlew spotlessCheck`. `spotlessApply` is not wired into the build, so run it before pushing.
+Requires **Java 25** (WPILib 2027 ships it; Gradle 9.4.1). Running Gradle on any other JDK fails before compiling. CI runs on Java 25 for every push/PR: `build.yml` runs `./gradlew build` and `spotless.yml` runs `./gradlew spotlessCheck`. `spotlessApply` is not wired into the build, so run it before pushing.
 
 ### Repo status: 2027 robot, seeded from the 2026 robot
 
-This repo is Team 751's **2027** robot, seeded from the 2026 robot code. It has been imported to **WPILib 2027 alpha 8 (Systemcore only)** but has not run on a Systemcore or in sim yet. The import followed the VS Code importer's own steps (2027 Gradle templates plus its `java_replacements.json` package/API rename table), then the remaining API changes were fixed by hand against the 2027 jars. `UPGRADE_2027.md` has the history and open items, and `grep -rn "TODO(2027)" src` finds the spots that still need checking on hardware. WPILib packages are now `org.wpilib.*`, and the kinematics types are velocities (`ChassisVelocities`, `SwerveModuleVelocity`). `SwerveModuleVelocity.optimize()` returns a new value instead of mutating.
+This repo is Team 751's **2027** robot, seeded from the 2026 robot code. It has been imported to **WPILib 2027 beta 1 (`2027.1-1.0-beta`, Systemcore only)**, by way of alpha 8, but has not run on a Systemcore or in sim yet. Both imports followed the VS Code importer's own steps (2027 Gradle templates plus its `java_replacements.json` package/API rename table), then the remaining API changes were fixed by hand against the 2027 jars. `UPGRADE_2027.md` has the history and open items, and `grep -rn "TODO(2027)" src` finds the spots that still need checking on hardware. WPILib packages are now `org.wpilib.*`, and the kinematics types are velocities (`ChassisVelocities`, `SwerveModuleVelocity`). `SwerveModuleVelocity.optimize()` returns a new value instead of mutating.
 
 **All 2026 (REBUILT) game code has been deleted**: the shooter/intake/extender/transfer subsystems, their commands, `HubShift`, the game elements in `FieldConstants`, auto-aim and trench-align, the PathPlanner paths/autos/settings, and the AprilTag JSONs. Recover any of it from git history if it's needed. What's left is the part meant to carry over between seasons: swerve/odometry, `Dashboard`, `frc.lib`, the singleton and request-state-machine patterns, the logging setup, and the sim plumbing.
 
-**The build is currently broken**: `Odometry` still uses the deleted `LimelightSubsystem`, `LimelightConstants` and `LimelightHelpers`. It is marked WIP and is being rewritten for PhotonVision, which is waiting on a 2027 PhotonVision vendordep.
+**The build is currently broken**, for two reasons. First, beta 1's GradleRIO refuses to load the alpha vendordeps (it rejects their legacy `wpilibYear` field), so Gradle fails before compiling anything until CTRE, AdvantageKit and PathPlanner publish beta 1 builds; don't hand-edit their JSON to get past it. Second, `Odometry` still uses the deleted `LimelightSubsystem`, `LimelightConstants` and `LimelightHelpers`. It is marked WIP and is being rewritten for PhotonVision, which is waiting on a 2027 PhotonVision vendordep.
 
 ## Architecture Overview
 
-Java 25, WPILib 2027.0.0-alpha-8 (Systemcore), CTRE Phoenix 6 swerve drive, AdvantageKit logging (`Robot extends LoggedRobot`).
+Java 25, WPILib 2027.1-1.0-beta (beta 1, Systemcore), CTRE Phoenix 6 swerve drive, AdvantageKit logging (`Robot extends LoggedRobot`).
 
 ### System Diagram
 
@@ -43,10 +43,10 @@ Robot.java (LoggedRobot / AdvantageKit, 50Hz)
 ### Initialization Order (Matters!)
 
 1. `Robot()` constructor start — AdvantageKit `Logger` setup (**must precede any subsystem construction**). On a roboRIO it logged to a USB stick (`/U/logs`), never the RIO flash, so no stick meant no logs. Where `WPILOGWriter()` writes on Systemcore is still unverified (see `UPGRADE_2027.md`).
-2. `Robot()` constructor — creates `SwerveSubsystem`, `Odometry` (moved up from `teleopInit()` so vision logs from boot), and `ControlBoard` (wrapped in try/catch)
+2. `Robot()` constructor — creates `SwerveSubsystem`, `Odometry` (moved up from `teleopStart()` so vision logs from boot), and `ControlBoard` (wrapped in try/catch)
 3. End of the `Robot()` constructor (was `robotInit()` before WPILib 2027, which removed it) — creates `RobotContainer` (auto chooser)
 4. `driverStationConnected()` — calls `ControlBoard.tryInit()`
-5. `teleopInit()` — sets operator perspective based on alliance color
+5. `teleopStart()` (was `teleopInit()` before beta 1; the other mode hooks are `disabledStart()`, `autonomousStart()`/`autonomousEnd()` and `simulationStart()`) — sets operator perspective based on alliance color
 
 ### Periodic Loop (50Hz)
 
@@ -198,7 +198,7 @@ IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loo
 
 ## Vendordeps
 
-All from WPILib's `vendor-json-repo` `2027_alpha7` folder (alpha 8 uses alpha 7 vendordeps): Phoenix 6 `26.70.0-alpha-2` (needs device firmware 26.70.x), AdvantageKit `27.0.0-alpha-7`, PathPlannerLib `2027.0.0-alpha-4.1`, and WPILib's `CommandsV2`. `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-autolog` annotation processor, so keep that filename. dyn4j is a plain Maven Central dependency in `build.gradle`.
+`CommandsV2` is WPILib's beta 1 copy (the vendordep format now uses `wpilibVersion: "2027.1-1"`). The rest are still the alpha builds from WPILib's `vendor-json-repo` `2027_alpha7` folder, because their vendors had no beta 1 build as of 2026-12-22 (the `2027.1-1` folder only had LumynLabs and ReduxLib). Beta 1's GradleRIO rejects them, so swap each one for its beta 1 build when it comes out: Phoenix 6 `26.70.0-alpha-2` (needs device firmware 26.70.x), AdvantageKit `27.0.0-alpha-7`, PathPlannerLib `2027.0.0-alpha-4.1`. `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-autolog` annotation processor, so keep that filename. dyn4j is a plain Maven Central dependency in `build.gradle`.
 
 There is no vision vendordep yet: vision is waiting on PhotonVision's 2027 vendordep. YALL has no 2027 build, and Limelight's 2027 library is **LimelightLib 2**. REVLib and PhotonLib were removed during the import because nothing used them then.
 

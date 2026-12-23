@@ -27,7 +27,7 @@ Main.java
    a. AdvantageKit Logger setup     ← MUST run before any subsystem is created
    b. CommandScheduler.getInstance()
    c. SwerveSubsystem.getInstance() ← configures PathPlanner AutoBuilder; starts the sim thread in sim
-   d. Odometry.getInstance()        ← created here (not in teleopInit) so vision logs from boot
+   d. Odometry.getInstance()        ← created here (not in teleopStart) so vision logs from boot
    e. ControlBoard.getInstance()    ← creates controllers (wrapped in try/catch)
    f. new RobotContainer()          ← builds the auto chooser
 ```
@@ -54,10 +54,10 @@ robotPeriodic():
 | Event | Method Called | What Happens |
 |-------|-------------|--------------|
 | DS connects | `driverStationConnected()` | `ControlBoard.tryInit()` — binds controllers if not already done |
-| Auto starts | `autonomousInit()` | Schedules the selected auto from the auto chooser |
-| Auto ends | `autonomousExit()` | Cancels the running auto command |
-| Teleop starts | `teleopInit()` | Sets the alliance-based operator perspective |
-| Disabled | `disabledInit()` | Stops `SignalLogger` |
+| Auto starts | `autonomousStart()` | Schedules the selected auto from the auto chooser |
+| Auto ends | `autonomousEnd()` | Cancels the running auto command |
+| Teleop starts | `teleopStart()` | Sets the alliance-based operator perspective |
+| Disabled | `disabledStart()` | Stops `SignalLogger` |
 
 ## Design Patterns
 

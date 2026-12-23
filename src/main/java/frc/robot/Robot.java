@@ -54,7 +54,7 @@ public class Robot extends LoggedRobot {
 
     scheduler = CommandScheduler.getInstance();
     swerve = SwerveSubsystem.getInstance();
-    Odometry.getInstance(); // moved up from teleopInit() so vision logs from robot boot
+    Odometry.getInstance(); // moved up from teleopStart() so vision logs from robot boot
 
     ControlBoard tmpControlBoard = null;
     try {
@@ -93,7 +93,7 @@ public class Robot extends LoggedRobot {
   }
 
   @Override
-  public void disabledInit() {
+  public void disabledStart() {
     SignalLogger.stop();
   }
 
@@ -101,7 +101,7 @@ public class Robot extends LoggedRobot {
   public void disabledPeriodic() {}
 
   @Override
-  public void autonomousInit() {
+  public void autonomousStart() {
     autonomousCommand = robotContainer.getAutonomousCommand();
     if (autonomousCommand != null) {
       CommandScheduler.getInstance().schedule(autonomousCommand);
@@ -112,14 +112,14 @@ public class Robot extends LoggedRobot {
   public void autonomousPeriodic() {}
 
   @Override
-  public void autonomousExit() {
+  public void autonomousEnd() {
     if (autonomousCommand != null) {
       autonomousCommand.cancel();
     }
   }
 
   @Override
-  public void teleopInit() {
+  public void teleopStart() {
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
 
@@ -134,7 +134,7 @@ public class Robot extends LoggedRobot {
   public void teleopPeriodic() {}
 
   @Override
-  public void simulationInit() {}
+  public void simulationStart() {}
 
   @Override
   public void simulationPeriodic() {}

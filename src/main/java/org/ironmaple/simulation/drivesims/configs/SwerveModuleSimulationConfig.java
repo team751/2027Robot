@@ -7,7 +7,7 @@ import org.ironmaple.simulation.SimulatedArena;
 import org.ironmaple.simulation.drivesims.SwerveModuleSimulation;
 import org.ironmaple.simulation.motorsims.SimMotorConfigs;
 import org.wpilib.math.system.DCMotor;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.*;
 
 public class SwerveModuleSimulationConfig implements Supplier<SwerveModuleSimulation> {
@@ -37,7 +37,8 @@ public class SwerveModuleSimulationConfig implements Supplier<SwerveModuleSimula
    * @param steerRotationalInertia the rotational inertia of the entire steering mechanism
    * @param wheelsCoefficientOfFriction the <a
    *     href='https://simple.wikipedia.org/wiki/Coefficient_of_friction#:~:text=A%20coefficient%20of%20friction%20is%20a%20value%20that%20shows%20the'>coefficient
-   *     of friction</a> of the tires, normally around 1.2 {@link Units#inchesToMeters(double)}.
+   *     of friction</a> of the tires, normally around 1.2 {@link
+   *     UnitConversions#inchesToMeters(double)}.
    */
   public SwerveModuleSimulationConfig(
       DCMotor driveMotorModel,

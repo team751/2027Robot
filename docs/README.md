@@ -38,7 +38,7 @@ Documentation for FRC Team 751's 2027 robot code. The repo was seeded from the 2
 **Team Number:** 751
 **Game:** 2027 (not released yet)
 **Language:** Java 25
-**Framework:** WPILib 2027 alpha 8 (Systemcore) Command-Based + CTRE Phoenix 6 Swerve + AdvantageKit
+**Framework:** WPILib 2027 beta 1 (Systemcore) Command-Based + CTRE Phoenix 6 Swerve + AdvantageKit
 
 ## Project Structure
 

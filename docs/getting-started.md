@@ -6,8 +6,8 @@ This guide walks you through setting up your development environment and getting
 
 ### Required Software
 
-1. **WPILib 2027 alpha 8** (includes VS Code, the Java 25 JDK, and Gradle)
-   - Download from the [allwpilib releases](https://github.com/wpilibsuite/allwpilib/releases) (2027 alphas aren't on the main install guide)
+1. **WPILib 2027 beta 1** (`2027.1-1.0-beta`; includes VS Code, the Java 25 JDK, and Gradle)
+   - Download from the [allwpilib releases](https://github.com/wpilibsuite/allwpilib/releases) (2027 pre-releases aren't on the main install guide)
    - Needs 64-bit Windows 11, macOS 15+, or Ubuntu 26.04. Windows 10 is not supported.
    - The project needs **Java 25**. Gradle fails before compiling on any other JDK, so point `JAVA_HOME` at the JDK WPILib installs if your system Java is different.
 
