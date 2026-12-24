@@ -5,19 +5,22 @@
 package frc.robot;
 
 import com.pathplanner.lib.auto.AutoBuilder;
-import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
 import org.wpilib.command2.Command;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.tunable.Tunables;
 
 public class RobotContainer {
-  private final LoggedNetworkChooser<Command> autoChooser;
+  private final Selectable<Command> autoChooser;
 
   public RobotContainer() {
-    // WPILib 2027 replaced SendableChooser with Selectable. PathPlanner 2027's
-    // AutoBuilder.buildAutoChooser() returns a Selectable<Command>, and AdvantageKit 27's
-    // LoggedNetworkChooser (which replaced LoggedDashboardChooser) wraps it, so the selected auto
-    // is still recorded to the log. TODO(2027): check how the chooser shows up in Elastic; alpha
-    // 8's Selectable compatibility shim is planned to be removed before kickoff.
-    autoChooser = new LoggedNetworkChooser<>("Auto Chooser", AutoBuilder.buildAutoChooser());
+    // WPILib 2027 replaced SendableChooser with Selectable, and PathPlanner 2027's
+    // AutoBuilder.buildAutoChooser() returns one. AdvantageKit 27 removed LoggedNetworkChooser:
+    // it now logs and replays every published Tunable on its own (under TunableInputs/), so the
+    // chooser is published straight through WPILib's Tunables API.
+    // TODO(2027): it now shows up in NetworkTables at /Tunables/Auto Chooser, so point the Elastic
+    // tile there, and check how Elastic shows it once alpha 8's Selectable shim is removed.
+    autoChooser = AutoBuilder.buildAutoChooser();
+    Tunables.publish("Auto Chooser", autoChooser);
 
     configureBindings();
     // DriverStation.silenceJoystickConnectionWarning was removed in WPILib 2027.
@@ -26,6 +29,6 @@ public class RobotContainer {
   private void configureBindings() {}
 
   public Command getAutonomousCommand() {
-    return autoChooser.get();
+    return autoChooser.getSelected();
   }
 }

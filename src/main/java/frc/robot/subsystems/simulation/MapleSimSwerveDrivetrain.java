@@ -137,7 +137,7 @@ public class MapleSimSwerveDrivetrain {
   public void update() {
     SimulatedArena.getInstance().simulationPeriodic();
     pigeonSim.setRawYaw(mapleSimDrive.getSimulatedDriveTrainPose().getRotation().getMeasure());
-    pigeonSim.setAngularVelocityZ(
+    pigeonSim.setAngularVelocityZProj(
         Units.RadiansPerSecond.of(
             mapleSimDrive.getDriveTrainSimulatedChassisVelocitiesRobotRelative().omega));
   }

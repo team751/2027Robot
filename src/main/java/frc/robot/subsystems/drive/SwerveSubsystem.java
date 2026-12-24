@@ -53,7 +53,7 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
               null,
               state -> SignalLogger.writeString("SysIdSteer_State", state.toString())),
           new SysIdRoutine.Mechanism(
-              volts -> setControl(m_steerCharacterization.withVolts(volts)), null, this));
+              volts -> setControl(m_steerCharacterization.withVoltage(volts)), null, this));
 
   private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotSpeeds =
       new SwerveRequest.ApplyRobotVelocity()

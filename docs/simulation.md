@@ -67,7 +67,7 @@ public void update() {
 
     // 2. Inject simulated gyro values from physics
     pigeonSim.setRawYaw(mapleSimDrive.getSimulatedDriveTrainPose().getRotation().getMeasure());
-    pigeonSim.setAngularVelocityZ(
+    pigeonSim.setAngularVelocityZProj(
         Units.RadiansPerSecond.of(
             mapleSimDrive.getDriveTrainSimulatedChassisVelocitiesRobotRelative().omega));
 }
