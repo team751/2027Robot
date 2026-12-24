@@ -14,6 +14,8 @@ import org.wpilib.math.numbers.N3;
 import org.wpilib.units.Units;
 import org.wpilib.units.measure.*;
 
+//TODO: Regen this once we have systemcore and robot access
+
 /* TunerConstants.java info
  * This is where all the motors and encoders and the gyro is configured for driving.
  * Since the encoders and the gyro can be off or constistantly inaccurate
