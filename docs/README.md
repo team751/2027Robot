@@ -2,7 +2,7 @@
 
 Documentation for FRC Team 751's 2027 robot code. The repo was seeded from the 2026 (REBUILT) robot, imported to WPILib 2027, and then cleared of all 2026 game code. What's left is the part that carries over between seasons: swerve drive, odometry, dashboard and logging, the shared library classes, and the simulation plumbing. See [`UPGRADE_2027.md`](../UPGRADE_2027.md) for the import history and open items.
 
-> **The build is currently broken.** `Odometry` still uses the deleted Limelight classes and is being rewritten for PhotonVision. See [Vision & Odometry](vision-and-odometry.md).
+> **The build is currently broken.** Gradle won't load the project until PathPlanner publishes a WPILib 2027 beta 1 vendordep. After that, `TunerConstants` still has to be regenerated with the 2027 Tuner X (it needs the real robot), and `Odometry` still uses the deleted Limelight classes and is being rewritten for PhotonVision. See [`UPGRADE_2027.md`](../UPGRADE_2027.md) and [Vision & Odometry](vision-and-odometry.md).
 
 ## Documentation Index
 
@@ -62,7 +62,8 @@ src/main/java/
           SwerveSubsystem.java    # Swerve drive subsystem (singleton)
           generated/
             TunerConstants.java   # Tuner X generated swerve config
-            OldTunerConstants.java  # Backup of an older generated config
+            OldTunerConstants.java       # Commented-out backup of the pre-2027-Tuner-X config
+            SuperOldTunerConstants.java  # Commented-out backup of an even older config
         simulation/
           MapleSimSwerveDrivetrain.java  # CTRE ↔ MapleSim bridge
           MapSimSwerveTelemetry.java     # Sim telemetry publisher (not registered)

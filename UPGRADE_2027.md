@@ -3,8 +3,8 @@
 **Status (2026-12-24):** moved from alpha 8 to **beta 1** (`2027.1-1.0-beta`); see "Beta 1" below.
 The WPILib side is done, and Phoenix 6 and AdvantageKit are on their beta 1 builds. **Gradle can't
 configure the project until PathPlanner publishes a beta 1 vendordep**, because beta 1's GradleRIO
-rejects the alpha one. After that, the Phoenix 6 and AdvantageKit API breaks listed under "Beta 1
-vendor API breaks" below still need fixing.
+rejects the alpha one. Of the Phoenix 6 and AdvantageKit API breaks under "Beta 1 vendor API
+breaks" below, only `TunerConstants` is left: it needs the real robot to regenerate.
 
 Alpha 8 history: the import was done. On 2026-12-04 `./gradlew build` passed on Java 25. Since then the
 2026 game code and the Limelight vision code were deleted, and **the build is broken until
@@ -55,26 +55,34 @@ templates and its `java_replacements.json`, which also holds the alpha → beta 
   copy compiled. The remaining errors were PathPlanner classes, the deleted Limelight classes in
   `Odometry`, and the vendor API breaks below.
 
-### Beta 1 vendor API breaks (not fixed yet)
+### Beta 1 vendor API breaks
 
-Found by compiling against the beta 1 jars. Many more errors in `SwerveSubsystem` (`getState`,
-`setControl`, `resetPose`, ...) are knock-on errors from `TunerSwerveDrivetrain` no longer
-compiling, and should go away once it does.
+Found by compiling against the beta 1 jars (in a scratch copy without the PathPlanner vendordep).
+Many more errors in `SwerveSubsystem` (`getState`, `setControl`, `resetPose`, ...) are knock-on
+errors from `TunerSwerveDrivetrain` no longer compiling, and should go away once it does.
 
 - **`TunerConstants` (Phoenix 6):** `SwerveDrivetrain` now takes a 4th type parameter, `PigeonT`
   (after drive motor, steer motor and encoder). `DriveMotorArrangement.TalonFX_Integrated` is now
   `TalonFX_Integrated_KrakenX60`, and `SwerveDrivetrainConstants.withPigeon2Id` is now
   `withPigeonId` (there's also a new `withPigeonType`). This file is generated, so **regenerate it
-  with the 2027 beta Tuner X** instead of editing it by hand.
+  with the 2027 beta Tuner X** instead of editing it by hand. **Not done:** the generator needs the
+  real drivebase and a Systemcore, so it waits for the robot (marked `TODO(2027)` in the file). The
+  pre-regeneration file is backed up as `OldTunerConstants.java` (the earlier backup is now
+  `SuperOldTunerConstants.java`); both are fully commented out. After regenerating, re-apply the
+  team's hand edits from the backup: `kCANBus = Robot.drivebus`, the module CAN IDs from
+  `IDConstants`, the calibrated Pigeon 2 mount pose, and the tuned gains and limits.
 - **`SwerveSubsystem` / `Odometry` (Phoenix 6):** `getPigeon2()` no longer resolves (it probably
   follows the generic Pigeon rename; check once `TunerConstants` compiles).
-  `SysIdSwerveSteerGains.withVolts` is now `withVoltage`.
-- **`MapleSimSwerveDrivetrain` (Phoenix 6):** `Pigeon2SimState.setAngularVelocityZ` is now
-  `setAngularVelocityZProj`.
-- **`RobotContainer` (AdvantageKit):** `LoggedNetworkChooser` and the other `LoggedNetwork*` /
-  `LoggedDashboardChooser` classes were removed. AdvantageKit's migration guide says to use
-  WPILib's Tunables API (`Selectable`) directly; AdvantageKit now logs and replays Tunables on its
-  own, under `TunableInputs/...`.
+  **Fixed:** `SysIdSwerveSteerGains.withVolts` is now `withVoltage`.
+- **Fixed, `MapleSimSwerveDrivetrain` (Phoenix 6):** `Pigeon2SimState.setAngularVelocityZ` is now
+  `setAngularVelocityZProj` (also in `docs/simulation.md`).
+- **Fixed, `RobotContainer` (AdvantageKit):** `LoggedNetworkChooser` and the other
+  `LoggedNetwork*` / `LoggedDashboardChooser` classes were removed. Following AdvantageKit's
+  Tunables docs, the `Selectable<Command>` from `AutoBuilder.buildAutoChooser()` is now published
+  with `Tunables.publish("Auto Chooser", autoChooser)` and read with `getSelected()`. AdvantageKit
+  logs and replays every published Tunable on its own (under `TunableInputs/...`). The chooser's
+  NetworkTables key is now **`/Tunables/Auto Chooser`**, so the Elastic tile has to be re-pointed
+  (item 2 below).
 - Other AdvantageKit 2027 changes that don't break our code but matter: `WPILOGWriter` saves
   compressed `.wpilogxz` files by default (`.withNoCompression()` turns that off), power
   distribution logging is opt-in, and built-in log keys moved (`SystemStats/...`,
@@ -128,7 +136,8 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
   publishes straight to NetworkTables under `SmartDashboard/...`, except `putField`, which uses
   `Telemetry.log` (see "Still to do" item 1).
 - **Auto chooser:** `LoggedNetworkChooser` (AdvantageKit 27) over PathPlanner's
-  `AutoBuilder.buildAutoChooser()`, which returns a `Selectable<Command>`.
+  `AutoBuilder.buildAutoChooser()`, which returns a `Selectable<Command>`. (Replaced in beta 1 by
+  publishing the `Selectable` through `Tunables`; see "Beta 1 vendor API breaks".)
 - **Kinematics renames:** `ChassisSpeeds` → `ChassisVelocities` (fields `vx`/`vy`/`omega`),
   `SwerveModuleState` → `SwerveModuleVelocity`, and the matching `toChassisVelocities`,
   `toSwerveModuleVelocities` and `desaturateWheelVelocities` methods, in WPILib and CTRE swerve.
@@ -158,11 +167,13 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
      `TelemetryRegistry`, `NetworkTablesTelemetryBackend` and `PathUtil`, which are identical at
      alpha 7 and alpha 8, and has **not been run**.
      Check the real keys in OutlineViewer or AdvantageScope before relying on it.
-2. **Auto chooser in Elastic** (`RobotContainer.java`): it shows up through alpha 8's Selectable
-   shim for now. The shim is planned to be removed before kickoff, so plan to use a 2027-aware
+2. **Auto chooser in Elastic** (`RobotContainer.java`): it's published at `/Tunables/Auto Chooser`
+   now, so re-point the Elastic tile there. It shows up through alpha 8's Selectable shim for now
+   (not checked on beta 1 yet). The shim is planned to be removed before kickoff, so plan to use a 2027-aware
    dashboard widget. `Selectable` is **not thread-safe**; use it only from the main robot thread.
 3. **AdvantageKit**: on `v27.0.0-beta-1` (released 2026-12-24), which supports beta 1 and the
-   Systemcore `2027.1.0-beta` image. `RobotContainer` needs the `LoggedNetworkChooser` fix above.
+   Systemcore `2027.1.0-beta` image. `RobotContainer` now publishes the auto chooser through
+   `Tunables` instead of `LoggedNetworkChooser` (see above).
    It also adds `LoggedOpModeRobot`, but we stay on `LoggedRobot` (no new features in this
    upgrade).
 4. **Log location**: `new WPILOGWriter()` with no arguments is kept (no hardcoded path).

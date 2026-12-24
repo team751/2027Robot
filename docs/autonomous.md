@@ -54,12 +54,13 @@ The `ApplyRobotVelocity` request uses **velocity drive** (closed-loop) and **pos
 The auto chooser is built in the `RobotContainer` constructor:
 
 ```java
-autoChooser = new LoggedNetworkChooser<>("Auto Chooser", AutoBuilder.buildAutoChooser());
+autoChooser = AutoBuilder.buildAutoChooser();
+Tunables.publish("Auto Chooser", autoChooser);
 ```
 
-WPILib 2027 removed `SendableChooser`, so PathPlanner's `buildAutoChooser()` returns a `Selectable<Command>`. AdvantageKit's `LoggedNetworkChooser` wraps it so the selected auto is recorded in the log. It scans `src/main/deploy/pathplanner/autos/` for all `.auto` files, so no code changes are needed when adding new auto files.
+WPILib 2027 removed `SendableChooser`, so PathPlanner's `buildAutoChooser()` returns a `Selectable<Command>`, and `getAutonomousCommand()` returns `autoChooser.getSelected()`. It scans `src/main/deploy/pathplanner/autos/` for all `.auto` files, so no code changes are needed when adding new auto files.
 
-**This no longer compiles:** AdvantageKit 27.0.0-beta-1 removed `LoggedNetworkChooser`, and its migration guide says to use WPILib's `Selectable` directly, since AdvantageKit now logs Tunables on its own (see `UPGRADE_2027.md`). Elastic currently shows the chooser through WPILib alpha 8's `Selectable` compatibility shim, which is planned to be removed before kickoff (see `UPGRADE_2027.md`).
+`Tunables.publish` puts the chooser on NetworkTables at **`/Tunables/Auto Chooser`**. AdvantageKit 27 logs and replays every published Tunable on its own (under `TunableInputs/`), so it no longer needs a wrapper (`LoggedNetworkChooser` was removed in AdvantageKit 27.0.0-beta-1). The Elastic tile has to point at the new key. Elastic currently shows the chooser through WPILib alpha 8's `Selectable` compatibility shim, which is planned to be removed before kickoff (see `UPGRADE_2027.md`).
 
 ### Alliance Flipping
 
