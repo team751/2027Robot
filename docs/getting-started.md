@@ -18,7 +18,8 @@ This guide walks you through setting up your development environment and getting
 3. **CTRE Phoenix Tuner X** (for motor controller configuration)
    - Download from the [Microsoft Store](https://apps.microsoft.com/store/detail/phoenix-tuner-x/9NVV4PWDW27Z) or [CTRE Downloads](https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/index.html)
    - Required to configure motor IDs, tune PIDs, and generate swerve constants
-   - Phoenix 6 `26.70.0-alpha-2` needs device firmware 26.70.x
+   - Phoenix 6 is `27.0.0-beta-1`; device firmware likely needs updating to match (check CTRE's release notes)
+   - `TunerConstants.java` has to be regenerated with the 2027 beta Tuner X (see `UPGRADE_2027.md`)
 
 4. **PathPlanner** (for autonomous path design)
    - Download from [pathplanner.dev](https://pathplanner.dev/) or the Microsoft Store

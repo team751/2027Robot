@@ -71,11 +71,11 @@ dependencies {
     implementation 'org.dyn4j:dyn4j:5.0.2'
 
     // AdvantageKit — reads the AdvantageKit.json vendordep to pin the matching
-    // akit-autolog annotation-processor version, which generates the *AutoLogged
-    // classes for any class annotated with @AutoLog.
+    // akit-processor annotation-processor version (called akit-autolog before 2027),
+    // which generates the *AutoLogged classes for any class annotated with @AutoLog.
     def akitJson = new groovy.json.JsonSlurper().parseText(
         new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
-    annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
+    annotationProcessor "org.littletonrobotics.akit:akit-processor:$akitJson.version"
 
     systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
     systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)

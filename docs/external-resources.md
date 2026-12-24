@@ -6,7 +6,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ### WPILib (FRC Robot Framework)
 
-**Version in project: GradleRIO 2027.0.0-alpha-8 (Systemcore only)**
+**Version in project: GradleRIO 2027.1-1.0-beta (beta 1, Systemcore only)**
 
 | Resource | URL |
 |----------|-----|
@@ -15,7 +15,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 | GitHub Repository | https://github.com/wpilibsuite/allwpilib |
 | Installation Guide | https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-2/wpilib-setup.html |
 | Zero to Robot | https://docs.wpilib.org/en/stable/docs/zero-to-robot/introduction.html |
-| Releases (2027 alphas) | https://github.com/wpilibsuite/allwpilib/releases |
+| Releases (2027 pre-releases) | https://github.com/wpilibsuite/allwpilib/releases |
 | Yearly Changelog | https://docs.wpilib.org/en/stable/docs/yearly-overview/yearly-changelog.html |
 | Command-Based Programming | https://docs.wpilib.org/en/stable/docs/software/commandbased/index.html |
 | Structuring Command-Based Projects | https://docs.wpilib.org/en/latest/docs/software/commandbased/structuring-command-based-project.html |
@@ -23,7 +23,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ### GradleRIO
 
-**Version in project: 2027.0.0-alpha-8** (plugin id `org.wpilib.GradleRIO`)
+**Version in project: 2027.1-1.0-beta** (plugin id `org.wpilib.GradleRIO`)
 
 | Resource | URL |
 |----------|-----|
@@ -36,7 +36,7 @@ Comprehensive links to all vendor documentation, APIs, learning resources, and t
 
 ### CTRE Phoenix 6
 
-**Version in project: 26.70.0-alpha-2** (needs device firmware 26.70.x)
+**Version in project: 27.0.0-beta-1** (device firmware likely needs updating to match; check CTRE's release notes)
 
 | Resource | URL |
 |----------|-----|
@@ -108,7 +108,7 @@ There is no vision vendordep right now. Vision is moving to **PhotonVision** onc
 
 ### AdvantageKit
 
-**Version in project: 27.0.0-alpha-7**
+**Version in project: 27.0.0-beta-1**
 
 | Resource | URL |
 |----------|-----|
@@ -185,12 +185,12 @@ Not released yet. Add the game manual, field drawings and WPILib game data links
 
 | Library | Version | Source |
 |---------|---------|--------|
-| GradleRIO (WPILib) | 2027.0.0-alpha-8 | `build.gradle` |
+| GradleRIO (WPILib) | 2027.1-1.0-beta | `build.gradle` |
 | Java | 25 | `build.gradle` |
 | Gradle | 9.4.1 | `gradle/wrapper/gradle-wrapper.properties` |
-| CTRE Phoenix 6 | 26.70.0-alpha-2 | `vendordeps/Phoenix6-26.70.0-alpha-2.json` |
-| PathPlannerLib | 2027.0.0-alpha-4.1 | `vendordeps/PathplannerLibSystemCoreAlpha.json` |
-| AdvantageKit | 27.0.0-alpha-7 | `vendordeps/AdvantageKit.json` |
+| CTRE Phoenix 6 | 27.0.0-beta-1 | `vendordeps/Phoenix6-frc2027.1-1-beta-1.json` |
+| PathPlannerLib | 2027.0.0-alpha-4.1 (no beta 1 build yet) | `vendordeps/PathplannerLibSystemCoreAlpha.json` |
+| AdvantageKit | 27.0.0-beta-1 | `vendordeps/AdvantageKit.json` |
 | Commands V2 (WPILib) | 2027 | `vendordeps/CommandsV2.json` |
 | MapleSim | source copy | `src/main/java/org/ironmaple/` |
 | dyn4j | 5.0.2 | `build.gradle` |

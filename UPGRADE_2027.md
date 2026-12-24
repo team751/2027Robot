@@ -1,8 +1,10 @@
 # WPILib 2027 upgrade (beta 1, Systemcore only)
 
-**Status (2026-12-22):** moved from alpha 8 to **beta 1** (`2027.1-1.0-beta`); see "Beta 1" below.
-The WPILib side is done, but **Gradle can't configure the project until CTRE, AdvantageKit and
-PathPlanner publish beta 1 vendordeps**, because beta 1's GradleRIO rejects the alpha ones.
+**Status (2026-12-24):** moved from alpha 8 to **beta 1** (`2027.1-1.0-beta`); see "Beta 1" below.
+The WPILib side is done, and Phoenix 6 and AdvantageKit are on their beta 1 builds. **Gradle can't
+configure the project until PathPlanner publishes a beta 1 vendordep**, because beta 1's GradleRIO
+rejects the alpha one. After that, the Phoenix 6 and AdvantageKit API breaks listed under "Beta 1
+vendor API breaks" below still need fixing.
 
 Alpha 8 history: the import was done. On 2026-12-04 `./gradlew build` passed on Java 25. Since then the
 2026 game code and the Limelight vision code were deleted, and **the build is broken until
@@ -25,7 +27,8 @@ templates and its `java_replacements.json`, which also holds the alpha → beta 
   (was `SystemCore`). `settings.gradle` is the beta template (WPILib year folder `2027`).
   `.wpilib/wpilib_preferences.json` uses `projectVersion: "2027.1-1"` instead of `projectYear`.
   The Gradle wrapper (9.4.1), `gradlew` and `.vscode/settings.json` already matched the template.
-  The custom `build.gradle` additions (Spotless, akit-autolog, `replayWatch`, dyn4j) are kept.
+  The custom `build.gradle` additions (Spotless, the AdvantageKit annotation processor,
+  `replayWatch`, dyn4j) are kept.
 - **Robot mode hooks:** `disabledInit` → `disabledStart`, `autonomousInit` → `autonomousStart`,
   `autonomousExit` → `autonomousEnd`, `teleopInit` → `teleopStart`, `simulationInit` →
   `simulationStart`.
@@ -35,17 +38,47 @@ templates and its `java_replacements.json`, which also holds the alpha → beta 
 - **Importer rules skipped on purpose:** `\bEncoder\b` → `QuadratureEncoder` only matched Javadoc
   prose in `SwerveModuleSimulation` ("Drive Encoder"). The `SmartDashboard` rules only matched the
   commented-out code in `TunableParameter` and would have added unused imports (item 9 covers it).
-- **Vendordeps:** `CommandsV2.json` is WPILib's beta 1 copy (vendordeps now declare
-  `wpilibVersion: "2027.1-1"` instead of `wpilibYear`). Phoenix 6, AdvantageKit and PathPlannerLib
-  are still the alpha builds. On 2026-12-22 `vendor-json-repo/2027.1-1` only had LumynLabs and
-  ReduxLib, AdvantageKit's newest release was still `v27.0.0-alpha-7`, and PathPlanner's update
-  URL still served `2027.0.0-alpha-4.1`. GradleRIO fails with "Vendor Dependency PathplannerLib
-  still uses legacy 'wpilibYear'" and warns that editing the JSON breaks at runtime, so wait for
-  each vendor's beta 1 build.
-- **Checked:** with the three alpha vendordeps removed (in a scratch copy), every compile error was
-  a missing CTRE/PathPlanner/AdvantageKit class or the deleted Limelight classes; there were no
-  WPILib errors, and the maple-sim copy compiled. Calls into the vendor libraries can't be checked
-  until their beta builds exist, so expect a few API fixes then.
+- **Vendordeps:** vendordeps now declare `wpilibVersion: "2027.1-1"` instead of `wpilibYear`.
+  - `CommandsV2.json` is WPILib's beta 1 copy.
+  - **Phoenix 6 `27.0.0-beta-1`** (`Phoenix6-frc2027.1-1-beta-1.json`) and **AdvantageKit
+    `27.0.0-beta-1`** (kept as `AdvantageKit.json`) came from `vendor-json-repo/2027.1-1` on
+    2026-12-24. Phoenix 6 is now version 27, so device firmware probably has to move from 26.70.x
+    too; check CTRE's release notes before flashing.
+  - AdvantageKit renamed its annotation processor from `akit-autolog` to `akit-processor`, so
+    `build.gradle` now uses that (the version is still read from `AdvantageKit.json`).
+  - **PathPlannerLib is still `2027.0.0-alpha-4.1`**: as of 2026-12-24 its update URL still serves
+    the alpha and there is no 2027 release. GradleRIO fails with "Vendor Dependency PathplannerLib
+    still uses legacy 'wpilibYear'" and warns that editing the JSON breaks at runtime, so wait for
+    its beta 1 build.
+- **Checked:** in a scratch copy with only the PathPlanner vendordep removed, GradleRIO accepted
+  the beta 1 Phoenix 6 and AdvantageKit vendordeps. There were no WPILib errors and the maple-sim
+  copy compiled. The remaining errors were PathPlanner classes, the deleted Limelight classes in
+  `Odometry`, and the vendor API breaks below.
+
+### Beta 1 vendor API breaks (not fixed yet)
+
+Found by compiling against the beta 1 jars. Many more errors in `SwerveSubsystem` (`getState`,
+`setControl`, `resetPose`, ...) are knock-on errors from `TunerSwerveDrivetrain` no longer
+compiling, and should go away once it does.
+
+- **`TunerConstants` (Phoenix 6):** `SwerveDrivetrain` now takes a 4th type parameter, `PigeonT`
+  (after drive motor, steer motor and encoder). `DriveMotorArrangement.TalonFX_Integrated` is now
+  `TalonFX_Integrated_KrakenX60`, and `SwerveDrivetrainConstants.withPigeon2Id` is now
+  `withPigeonId` (there's also a new `withPigeonType`). This file is generated, so **regenerate it
+  with the 2027 beta Tuner X** instead of editing it by hand.
+- **`SwerveSubsystem` / `Odometry` (Phoenix 6):** `getPigeon2()` no longer resolves (it probably
+  follows the generic Pigeon rename; check once `TunerConstants` compiles).
+  `SysIdSwerveSteerGains.withVolts` is now `withVoltage`.
+- **`MapleSimSwerveDrivetrain` (Phoenix 6):** `Pigeon2SimState.setAngularVelocityZ` is now
+  `setAngularVelocityZProj`.
+- **`RobotContainer` (AdvantageKit):** `LoggedNetworkChooser` and the other `LoggedNetwork*` /
+  `LoggedDashboardChooser` classes were removed. AdvantageKit's migration guide says to use
+  WPILib's Tunables API (`Selectable`) directly; AdvantageKit now logs and replays Tunables on its
+  own, under `TunableInputs/...`.
+- Other AdvantageKit 2027 changes that don't break our code but matter: `WPILOGWriter` saves
+  compressed `.wpilogxz` files by default (`.withNoCompression()` turns that off), power
+  distribution logging is opt-in, and built-in log keys moved (`SystemStats/...`,
+  `DriverStation/...`; see its migration guide).
 
 ## Why alpha 8
 
@@ -128,15 +161,15 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
 2. **Auto chooser in Elastic** (`RobotContainer.java`): it shows up through alpha 8's Selectable
    shim for now. The shim is planned to be removed before kickoff, so plan to use a 2027-aware
    dashboard widget. `Selectable` is **not thread-safe**; use it only from the main robot thread.
-3. **AdvantageKit**: the newest release is still `v27.0.0-alpha-7` (2026-10-23). Its beta 1 update
-   (AdvantageKit PR #311) was merged on 2026-12-21 but not released as of 2026-12-22. Alpha 7
-   compiled against alpha 8 but hasn't run. 2027 limitations to know about: alert logging
-   disabled, `OpModeRobot` not supported (we use `LoggedRobot`, which is supported), console
-   logging can lag, onboard IMU is not used in replay.
-4. **Log location**: `new WPILOGWriter()` with no arguments is kept (no hardcoded path). Check
-   where it actually writes on Systemcore and update the comment above it in `Robot.java`. Alpha 8's automatic USB transfer and keeping match
-   logs apply to WPILib's `DataLogManager`. Check whether AdvantageKit's writer gets the same
-   behavior.
+3. **AdvantageKit**: on `v27.0.0-beta-1` (released 2026-12-24), which supports beta 1 and the
+   Systemcore `2027.1.0-beta` image. `RobotContainer` needs the `LoggedNetworkChooser` fix above.
+   It also adds `LoggedOpModeRobot`, but we stay on `LoggedRobot` (no new features in this
+   upgrade).
+4. **Log location**: `new WPILOGWriter()` with no arguments is kept (no hardcoded path).
+   AdvantageKit's 2027 docs say it writes to a **FAT32 USB stick at `/U/logs`** on Systemcore, so
+   no stick still means no logs. Not checked on a real Systemcore yet. Alpha 8's automatic USB
+   transfer and keeping match logs apply to WPILib's `DataLogManager`; AdvantageKit's beta 1
+   instead reports `WPILOGWriter` / USB drive failures as Driver Station alerts.
 5. **Swerve on Systemcore**: confirm CTRE Phoenix 6 swerve and `TunerConstants` regeneration on
    Systemcore. CTRE devices take CTRE's own `CANBus` and compiled unchanged; WPILib's new `CANPort`
    enum doesn't apply to them. The swerve CAN IDs in `util/Constants.java` are placeholders (all 0)

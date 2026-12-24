@@ -59,7 +59,7 @@ autoChooser = new LoggedNetworkChooser<>("Auto Chooser", AutoBuilder.buildAutoCh
 
 WPILib 2027 removed `SendableChooser`, so PathPlanner's `buildAutoChooser()` returns a `Selectable<Command>`. AdvantageKit's `LoggedNetworkChooser` wraps it so the selected auto is recorded in the log. It scans `src/main/deploy/pathplanner/autos/` for all `.auto` files, so no code changes are needed when adding new auto files.
 
-Elastic currently shows the chooser through WPILib alpha 8's `Selectable` compatibility shim, which is planned to be removed before kickoff (see `UPGRADE_2027.md`).
+**This no longer compiles:** AdvantageKit 27.0.0-beta-1 removed `LoggedNetworkChooser`, and its migration guide says to use WPILib's `Selectable` directly, since AdvantageKit now logs Tunables on its own (see `UPGRADE_2027.md`). Elastic currently shows the chooser through WPILib alpha 8's `Selectable` compatibility shim, which is planned to be removed before kickoff (see `UPGRADE_2027.md`).
 
 ### Alliance Flipping
 

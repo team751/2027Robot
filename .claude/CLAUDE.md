@@ -22,7 +22,7 @@ This repo is Team 751's **2027** robot, seeded from the 2026 robot code. It has 
 
 **All 2026 (REBUILT) game code has been deleted**: the shooter/intake/extender/transfer subsystems, their commands, `HubShift`, the game elements in `FieldConstants`, auto-aim and trench-align, the PathPlanner paths/autos/settings, and the AprilTag JSONs. Recover any of it from git history if it's needed. What's left is the part meant to carry over between seasons: swerve/odometry, `Dashboard`, `frc.lib`, the singleton and request-state-machine patterns, the logging setup, and the sim plumbing.
 
-**The build is currently broken**, for two reasons. First, beta 1's GradleRIO refuses to load the alpha vendordeps (it rejects their legacy `wpilibYear` field), so Gradle fails before compiling anything until CTRE, AdvantageKit and PathPlanner publish beta 1 builds; don't hand-edit their JSON to get past it. Second, `Odometry` still uses the deleted `LimelightSubsystem`, `LimelightConstants` and `LimelightHelpers`. It is marked WIP and is being rewritten for PhotonVision, which is waiting on a 2027 PhotonVision vendordep.
+**The build is currently broken**, for three reasons. First, beta 1's GradleRIO refuses to load the alpha PathPlanner vendordep (it rejects its legacy `wpilibYear` field), so Gradle fails before compiling anything until PathPlanner publishes a beta 1 build; don't hand-edit its JSON to get past it. Second, the Phoenix 6 and AdvantageKit beta 1 builds changed APIs we use: `TunerConstants` has to be regenerated with the 2027 beta Tuner X, and `LoggedNetworkChooser` is gone (`UPGRADE_2027.md` lists every break). Third, `Odometry` still uses the deleted `LimelightSubsystem`, `LimelightConstants` and `LimelightHelpers`. It is marked WIP and is being rewritten for PhotonVision, which is waiting on a 2027 PhotonVision vendordep.
 
 ## Architecture Overview
 
@@ -42,7 +42,7 @@ Robot.java (LoggedRobot / AdvantageKit, 50Hz)
 
 ### Initialization Order (Matters!)
 
-1. `Robot()` constructor start — AdvantageKit `Logger` setup (**must precede any subsystem construction**). On a roboRIO it logged to a USB stick (`/U/logs`), never the RIO flash, so no stick meant no logs. Where `WPILOGWriter()` writes on Systemcore is still unverified (see `UPGRADE_2027.md`).
+1. `Robot()` constructor start — AdvantageKit `Logger` setup (**must precede any subsystem construction**). It logs to a FAT32 USB stick (`/U/logs`), so no stick means no logs. AdvantageKit's 2027 docs say this holds on Systemcore too, but it hasn't been checked on one yet. In 2027 `WPILOGWriter` saves compressed `.wpilogxz` files by default.
 2. `Robot()` constructor — creates `SwerveSubsystem`, `Odometry` (moved up from `teleopStart()` so vision logs from boot), and `ControlBoard` (wrapped in try/catch)
 3. End of the `Robot()` constructor (was `robotInit()` before WPILib 2027, which removed it) — creates `RobotContainer` (auto chooser)
 4. `driverStationConnected()` — calls `ControlBoard.tryInit()`
@@ -149,7 +149,7 @@ Empty for now: the 2026 game elements and the field length/width were removed. I
 
 ## Autonomous
 
-PathPlanner-based. AutoBuilder is configured in the `SwerveSubsystem` constructor, and the robot's PathPlanner `RobotConfig` is built in code in `SwerveConstants`. `RobotContainer` registers no named commands. The auto chooser is `AutoBuilder.buildAutoChooser()` wrapped in AdvantageKit's `LoggedNetworkChooser`. In 2027 that builder returns a `Selectable<Command>`, since `SendableChooser` is gone. It lists every `.auto` in `src/main/deploy/pathplanner/autos/`, so new autos need no code changes. **There are no autos yet**: the whole `src/main/deploy/pathplanner/` folder (paths, autos, `settings.json`, `navgrid.json`) was deleted, so the PathPlanner GUI project needs setting up again.
+PathPlanner-based. AutoBuilder is configured in the `SwerveSubsystem` constructor, and the robot's PathPlanner `RobotConfig` is built in code in `SwerveConstants`. `RobotContainer` registers no named commands. The auto chooser is `AutoBuilder.buildAutoChooser()` wrapped in AdvantageKit's `LoggedNetworkChooser`, which AdvantageKit 27.0.0-beta-1 removed, so `RobotContainer` doesn't compile until it switches to WPILib's `Selectable` directly (AdvantageKit logs Tunables on its own now). In 2027 that builder returns a `Selectable<Command>`, since `SendableChooser` is gone. It lists every `.auto` in `src/main/deploy/pathplanner/autos/`, so new autos need no code changes. **There are no autos yet**: the whole `src/main/deploy/pathplanner/` folder (paths, autos, `settings.json`, `navgrid.json`) was deleted, so the PathPlanner GUI project needs setting up again.
 
 ### Mirroring Autos
 
@@ -198,7 +198,7 @@ IronMaple library (`org.ironmaple.simulation`) + Dyn4j physics at 200Hz (5ms loo
 
 ## Vendordeps
 
-`CommandsV2` is WPILib's beta 1 copy (the vendordep format now uses `wpilibVersion: "2027.1-1"`). The rest are still the alpha builds from WPILib's `vendor-json-repo` `2027_alpha7` folder, because their vendors had no beta 1 build as of 2026-12-22 (the `2027.1-1` folder only had LumynLabs and ReduxLib). Beta 1's GradleRIO rejects them, so swap each one for its beta 1 build when it comes out: Phoenix 6 `26.70.0-alpha-2` (needs device firmware 26.70.x), AdvantageKit `27.0.0-alpha-7`, PathPlannerLib `2027.0.0-alpha-4.1`. `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-autolog` annotation processor, so keep that filename. dyn4j is a plain Maven Central dependency in `build.gradle`.
+Vendordeps now declare `wpilibVersion: "2027.1-1"` instead of `wpilibYear`. `CommandsV2` is WPILib's beta 1 copy. Phoenix 6 (`27.0.0-beta-1`, `Phoenix6-frc2027.1-1-beta-1.json`) and AdvantageKit (`27.0.0-beta-1`) are the beta 1 builds from WPILib's `vendor-json-repo` `2027.1-1` folder; Phoenix 6 27 likely needs newer device firmware than 26.70.x, so check CTRE's release notes before flashing. **PathPlannerLib is still `2027.0.0-alpha-4.1`**, which beta 1's GradleRIO rejects, so swap it for its beta 1 build when it comes out (it had none as of 2026-12-24). `build.gradle` reads `vendordeps/AdvantageKit.json` for the `akit-processor` annotation processor (called `akit-autolog` before 2027), so keep that filename. dyn4j is a plain Maven Central dependency in `build.gradle`.
 
 There is no vision vendordep yet: vision is waiting on PhotonVision's 2027 vendordep. YALL has no 2027 build, and Limelight's 2027 library is **LimelightLib 2**. REVLib and PhotonLib were removed during the import because nothing used them then.
 
