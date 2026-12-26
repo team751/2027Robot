@@ -299,8 +299,8 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
       if (MatchState.getAlliance().get() == Alliance.RED) {
         rot = kRedAlliancePerspectiveRotation;
       }
-      resetPose(new Pose2d(0, 0, rot));
       setOperatorPerspectiveAndAdjustPose(rot);
+      resetPose(new Pose2d(0, 0, rot));
     }
   }
 
