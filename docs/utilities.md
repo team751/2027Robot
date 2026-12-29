@@ -36,9 +36,9 @@ Meant for live-tuning numeric values from the dashboard without redeploying: eac
 
 **File**: `frc/lib/PS5Controller.java`
 
-A wrapper around WPILib's `Joystick` for a PS5 controller running through **DS4Windows as an emulated Xbox 360 controller** (so the Driver Station can send rumble). Fields keep the PlayStation names for the physical buttons but read the Xbox (XInput) indices the Driver Station sees.
+A wrapper around WPILib's `Joystick` for a PS5 controller plugged straight into the 2027 Driver Station (no DS4Windows). Button and axis numbers come from WPILib's `DualSenseController`.
 
-> **TODO(2027):** the 2027 Driver Station uses a standard gamepad layout, so every button and axis needs checking on the real DS. DS4Windows may no longer be needed.
+> **TODO(2027):** the D-pad and rumble still need checking on the real Driver Station.
 
 #### Available Inputs
 
@@ -62,27 +62,27 @@ A wrapper around WPILib's `Joystick` for a PS5 controller running through **DS4W
 | `leftBumper` | `JoystickButton` | L1 bumper |
 | `rightBumper` | `JoystickButton` | R1 bumper |
 
-**Face Buttons** (DS4Windows maps by position):
-| Field | Type | Xbox button |
+**Face Buttons:**
+| Field | Type | Button |
 |-------|------|-------------|
-| `triangleButton` | `JoystickButton` | Y |
-| `circleButton` | `JoystickButton` | B |
-| `squareButton` | `JoystickButton` | X |
-| `crossButton` | `JoystickButton` | A |
+| `triangleButton` | `JoystickButton` | Triangle |
+| `circleButton` | `JoystickButton` | Circle |
+| `squareButton` | `JoystickButton` | Square |
+| `crossButton` | `JoystickButton` | Cross |
 
-**D-Pad** (POV hat, compared with WPILib 2027's `POVDirection`):
+**D-Pad** (2027 gamepads report it as buttons, not a POV):
 | Field | Type | Direction |
 |-------|------|-----------|
-| `dUp` | `Trigger` | `POVDirection.UP` |
-| `dRight` | `Trigger` | `POVDirection.RIGHT` |
-| `dDown` | `Trigger` | `POVDirection.DOWN` |
-| `dLeft` | `Trigger` | `POVDirection.LEFT` |
+| `dUp` | `JoystickButton` | Up |
+| `dRight` | `JoystickButton` | Right |
+| `dDown` | `JoystickButton` | Down |
+| `dLeft` | `JoystickButton` | Left |
 
 **Other:**
 | Field | Type | Description |
 |-------|------|-------------|
-| `createButton` | `JoystickButton` | Create (Xbox View/Back) |
-| `optionsButton` | `JoystickButton` | Options (Xbox Menu/Start) |
+| `createButton` | `JoystickButton` | Create |
+| `optionsButton` | `JoystickButton` | Options |
 | `leftJoystickButton` | `JoystickButton` | L3 (left stick press) |
 | `rightJoystickButton` | `JoystickButton` | R3 (right stick press) |
 

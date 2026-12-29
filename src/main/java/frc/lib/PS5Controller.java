@@ -5,16 +5,16 @@ import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.JoystickButton;
 import org.wpilib.command2.button.Trigger;
+import org.wpilib.driverstation.DualSenseController.Axis;
+import org.wpilib.driverstation.DualSenseController.Button;
 import org.wpilib.driverstation.GenericHID.RumbleType;
 import org.wpilib.driverstation.Joystick;
-import org.wpilib.driverstation.POVDirection;
-import org.wpilib.driverstation.XboxController.Axis;
-import org.wpilib.driverstation.XboxController.Button;
 
 /**
- * PS5 controller running through DS4Windows as an emulated Xbox 360 controller (so the Driver
- * Station can send rumble). Fields keep PlayStation names for the physical buttons, but read the
- * Xbox (XInput) indices that the Driver Station actually sees.
+ * PS5 controller plugged straight into the 2027 Driver Station (no DS4Windows). Button and axis
+ * numbers come from WPILib's {@code DualSenseController}.
+ *
+ * <p>TODO(2027): check the D-pad and rumble on the real Driver Station.
  */
 public class PS5Controller {
   /* How far a trigger has to be pressed to count as held */
@@ -48,14 +48,12 @@ public class PS5Controller {
   public final JoystickButton crossButton;
 
   /* D-Pad */
-  public final Trigger dUp;
-  public final Trigger dRight;
-  public final Trigger dDown;
-  public final Trigger dLeft;
+  public final JoystickButton dUp;
+  public final JoystickButton dRight;
+  public final JoystickButton dDown;
+  public final JoystickButton dLeft;
 
-  /* Center buttons (DS4Windows: Create -> Back/View, Options -> Start/Menu).
-   * TODO(2027): the 2027 Driver Station uses a standard gamepad layout, so check every PS5 button
-   * and axis on the real DS; DS4Windows may no longer be needed. */
+  /* Center buttons */
   public final JoystickButton createButton;
   public final JoystickButton optionsButton;
 
@@ -67,31 +65,27 @@ public class PS5Controller {
     rightHorizontalJoystick = () -> -joystick.getRawAxis(Axis.RIGHT_X.value);
     rightVerticalJoystick = () -> -joystick.getRawAxis(Axis.RIGHT_Y.value);
 
-    // Xbox triggers are analog axes (0 to 1), not buttons
-    leftTrigger =
-        new Trigger(() -> joystick.getRawAxis(Axis.LEFT_TRIGGER.value) > TRIGGER_THRESHOLD);
-    rightTrigger =
-        new Trigger(() -> joystick.getRawAxis(Axis.RIGHT_TRIGGER.value) > TRIGGER_THRESHOLD);
+    leftTrigger = new Trigger(() -> joystick.getRawAxis(Axis.L2.value) > TRIGGER_THRESHOLD);
+    rightTrigger = new Trigger(() -> joystick.getRawAxis(Axis.R2.value) > TRIGGER_THRESHOLD);
 
-    leftBumper = new JoystickButton(joystick, Button.LEFT_BUMPER.value);
-    rightBumper = new JoystickButton(joystick, Button.RIGHT_BUMPER.value);
+    leftBumper = new JoystickButton(joystick, Button.L1.value);
+    rightBumper = new JoystickButton(joystick, Button.R1.value);
 
-    leftJoystickButton = new JoystickButton(joystick, Button.LEFT_STICK.value);
-    rightJoystickButton = new JoystickButton(joystick, Button.RIGHT_STICK.value);
+    leftJoystickButton = new JoystickButton(joystick, Button.L3.value);
+    rightJoystickButton = new JoystickButton(joystick, Button.R3.value);
 
-    // DS4Windows maps by position: Cross -> A, Circle -> B, Square -> X, Triangle -> Y
-    triangleButton = new JoystickButton(joystick, Button.Y.value);
-    circleButton = new JoystickButton(joystick, Button.B.value);
-    squareButton = new JoystickButton(joystick, Button.X.value);
-    crossButton = new JoystickButton(joystick, Button.A.value);
+    triangleButton = new JoystickButton(joystick, Button.TRIANGLE.value);
+    circleButton = new JoystickButton(joystick, Button.CIRCLE.value);
+    squareButton = new JoystickButton(joystick, Button.SQUARE.value);
+    crossButton = new JoystickButton(joystick, Button.CROSS.value);
 
-    dUp = new Trigger(() -> joystick.getPOV() == POVDirection.UP);
-    dRight = new Trigger(() -> joystick.getPOV() == POVDirection.RIGHT);
-    dDown = new Trigger(() -> joystick.getPOV() == POVDirection.DOWN);
-    dLeft = new Trigger(() -> joystick.getPOV() == POVDirection.LEFT);
+    dUp = new JoystickButton(joystick, Button.DPAD_UP.value);
+    dRight = new JoystickButton(joystick, Button.DPAD_RIGHT.value);
+    dDown = new JoystickButton(joystick, Button.DPAD_DOWN.value);
+    dLeft = new JoystickButton(joystick, Button.DPAD_LEFT.value);
 
-    createButton = new JoystickButton(joystick, Button.VIEW.value);
-    optionsButton = new JoystickButton(joystick, Button.MENU.value);
+    createButton = new JoystickButton(joystick, Button.CREATE.value);
+    optionsButton = new JoystickButton(joystick, Button.OPTIONS.value);
   }
 
   private void setRumble(double strength) {
