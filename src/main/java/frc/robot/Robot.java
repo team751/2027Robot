@@ -38,6 +38,7 @@ public class Robot extends LoggedRobot {
     Logger.recordMetadata("ProjectName", "2027Robot");
     Logger.recordMetadata("TeamNumber", "751");
     Logger.recordMetadata("RuntimeType", getRuntimeType().toString());
+    Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
 
     if (isReal()) {
       // With no path, WPILOGWriter picks its default log folder. Where that is on a Systemcore
