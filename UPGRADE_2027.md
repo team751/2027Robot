@@ -65,7 +65,7 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
   `SwerveModuleState` → `SwerveModuleVelocity`, and the matching `toChassisVelocities`,
   `toSwerveModuleVelocities` and `desaturateWheelVelocities` methods, in WPILib and CTRE swerve.
   `SwerveModuleVelocity.optimize()` now returns its result instead of mutating.
-- **`PS5Controller`:** new gamepad enums, `POVDirection`, and rumble through `getHID()`
+- **`PS5Controller`:** `DualSenseController` enums, D-pad as buttons, and rumble through `getHID()`
   (`RumbleType.kBothRumble` is gone).
 
 ## Still to do
@@ -107,8 +107,8 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
    until they're set for the 2027 robot.
 6. **Alliance flip**: ported as is, using `MatchState.getAlliance()` in `Robot.java` and
    `SwerveSubsystem.java`. Check the behavior with a real Driver Station.
-7. **PS5 mapping** (`PS5Controller.java`): the 2027 Driver Station uses a standard gamepad layout,
-   so check every button and axis on the real DS. DS4Windows may no longer be needed.
+7. **PS5 mapping** (`PS5Controller.java`): now uses WPILib's `DualSenseController` numbers, with the
+   D-pad as buttons and no DS4Windows. Check the D-pad and rumble on the real DS.
 8. **Vision**: vision is moving to PhotonVision, which needs a 2027 PhotonVision vendordep.
    `Odometry` has to be rewritten for it before the build passes again.
 9. **Tunables**: `frc.lib.TunableParameter` lost its `SmartDashboard` calls and reads a hardcoded
