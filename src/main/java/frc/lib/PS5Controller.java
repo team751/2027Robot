@@ -9,14 +9,12 @@ import org.wpilib.driverstation.DualSenseController.Axis;
 import org.wpilib.driverstation.DualSenseController.Button;
 import org.wpilib.driverstation.GenericHID.RumbleType;
 import org.wpilib.driverstation.Joystick;
-import org.wpilib.driverstation.POVDirection;
-import org.wpilib.driverstation.XboxController.Axis;
-import org.wpilib.driverstation.XboxController.Button;
 
 /**
- * PS5 controller running through DS4Windows as an emulated Xbox 360 controller (so the Driver
- * Station can send rumble). Fields keep PlayStation names for the physical buttons, but read the
- * Xbox (XInput) indices that the Driver Station actually sees.
+ * PS5 controller plugged straight into the 2027 Driver Station (no DS4Windows). Button and axis
+ * numbers come from WPILib's {@code DualSenseController}.
+ *
+ * <p>TODO(2027): check the D-pad and rumble on the real Driver Station.
  */
 public class PS5Controller {
   /* How far a trigger has to be pressed to count as held */
