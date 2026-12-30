@@ -1,7 +1,7 @@
 plugins {
     id "java"
     id "application"
-    id "org.wpilib.GradleRIO" version "2027.0.0-alpha-8"
+    id "org.wpilib.GradleRIO" version "2027.1-1.0-beta"
     id "com.diffplug.spotless" version "8.6.0"
 }
 
@@ -18,11 +18,11 @@ java {
 
 def ROBOT_MAIN_CLASS = "frc.robot.Main"
 
-// Define my targets (SystemCore) and artifacts (deployable files)
+// Define my targets (Systemcore) and artifacts (deployable files)
 // This is added by GradleRIO's backing project DeployUtils.
 deploy {
     targets {
-        systemcore(getTargetTypeClass('SystemCore')) {
+        systemcore(getTargetTypeClass('Systemcore')) {
             // Team number is loaded either from the .wpilib/wpilib_preferences.json
             // or from command line. If not found an exception will be thrown.
             // You can use getTeamOrDefault(team) instead of getTeamNumber if you
@@ -69,15 +69,13 @@ dependencies {
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
     implementation 'org.dyn4j:dyn4j:5.0.2'
-    // LimelightHelpers parses Limelight JSON with Jackson, which 2026 WPILib pulled in for us.
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.19.2'
 
     // AdvantageKit — reads the AdvantageKit.json vendordep to pin the matching
-    // akit-autolog annotation-processor version, which generates the *AutoLogged
-    // classes for any class annotated with @AutoLog.
+    // akit-processor annotation-processor version (called akit-autolog before 2027),
+    // which generates the *AutoLogged classes for any class annotated with @AutoLog.
     def akitJson = new groovy.json.JsonSlurper().parseText(
         new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
-    annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
+    annotationProcessor "org.littletonrobotics.akit:akit-processor:$akitJson.version"
 
     systemcoreDebug wpi.java.deps.wpilibJniDebug(wpi.platforms.systemcore)
     systemcoreDebug wpi.java.vendor.jniDebug(wpi.platforms.systemcore)

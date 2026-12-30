@@ -2,7 +2,7 @@
 
 This document covers the PhotonVision AprilTag cameras, how their pose estimates are filtered and fused with wheel odometry, how to debug them in AdvantageScope, and how to bring up and validate the cameras on a real robot.
 
-> **Status:** The Limelights have been removed from the code. The two PhotonVision cameras have only been tested in sim so far. The camera transforms in `PhotonVisionConstants` are **placeholders** (`TODO(measure)`). Go through the [bring-up checklist](#coprocessor-bring-up-checklist) and the [on-robot validation](#on-robot-validation) before trusting vision in a match.
+> **Status:** The Limelights have been removed from the code. The PhotonVision code was tested in sim on the 2026 WPILib, but it **doesn't compile on 2027 beta 1 yet** (`UPGRADE_2027.md`, "Still to do" item 8, lists what's left) and has never run on a real robot. The camera transforms in `PhotonVisionConstants` are **placeholders** (`TODO(measure)`). Go through the [bring-up checklist](#coprocessor-bring-up-checklist) and the [on-robot validation](#on-robot-validation) before trusting vision in a match.
 
 ## How the Robot Knows Where It Is
 
@@ -19,6 +19,8 @@ Two cameras plugged into a PhotonVision coprocessor detect [AprilTags](https://d
 
 **Pros**: Absolute position (no drift), corrects accumulated wheel odometry error
 **Cons**: Only works when tags are visible, lower update rate, and a single far or ambiguous tag can be confidently wrong
+
+There are no AprilTag layout files in the repo right now (the 2026 ones were deleted). The 2027 layout is needed once the field is published. Until then, `PhotonVisionConstants.FIELD_LAYOUT` uses WPILib's built-in 2026 layout as a stand-in.
 
 ### 3. Sensor Fusion
 
@@ -37,9 +39,9 @@ Two cameras plugged into a PhotonVision coprocessor detect [AprilTags](https://d
 | Coprocessor | |
 |---|---|
 | Static IP | `10.7.51.11` (`PhotonVisionConstants.COPROCESSOR_IP`) |
-| PhotonVision version | **exactly `v2026.3.4`**, the version in `vendordeps/photonlib.json` |
+| PhotonVision version | **exactly the version in `vendordeps/photonlib.json`** (not added yet; the WPILib beta 1 build is `v2027.0.0-beta-1`) |
 | Web UI (on robot network) | `http://10.7.51.11:5800` |
-| Web UI (USB tether to RIO) | `http://roborio-751-frc.local:5800` or `http://172.22.11.2:5800`. On the real robot only (`isReal()`), the `Robot()` constructor forwards port 5800 to the coprocessor. That's **the UI only**: camera preview streams use other ports, so calibrate over the radio or Ethernet. |
+| Web UI (USB tether) | Port 5800 on the robot controller. The roboRIO address was `http://roborio-751-frc.local:5800`; the Systemcore one hasn't been checked yet. On the real robot only (`isReal()`), the `Robot()` constructor forwards port 5800 to the coprocessor. That's **the UI only**: camera preview streams use other ports, so calibrate over the radio or Ethernet. |
 
 ## Data Flow
 
@@ -73,7 +75,7 @@ Odometry.periodic()
   per camera: nothing accepted for POSE_STABLE_TIMEOUT_S → stability count = 0; publish counts
         │
         ▼
-CTRE SwerveDrivetrain pose estimator → SwerveSubsystem.getPose() → PathPlanner, auto-aim, Field2d
+CTRE SwerveDrivetrain pose estimator → SwerveSubsystem.getPose() → PathPlanner, Field2d
 ```
 
 Why it's built this way:
@@ -83,9 +85,9 @@ Why it's built this way:
 - **Never crashes the loop.** photonlib throws if the coprocessor's PhotonVision message format doesn't match the vendordep (i.e. a different PV version). Each camera's drain is wrapped in `try/catch`. On an error, that camera reports no observations and a `PhotonVision camera '<name>' failed: ...` error goes to the DS at most every 5 s. The other camera and the rest of the scheduler keep running.
 - **Tags, distance, and quality are computed by hand.** photonlib's `EstimatedRobotPose.targetsUsed` lists *every* target in the frame, not just the ones the solve used. For multi-tag, `VisionObservation.tagIds` comes from the multi-tag result's `fiducialIDsUsed`, the distance is averaged over just those tags (`+Infinity` if none of them are in the frame, which Odometry rejects as `non-finite`), and `reprojErrPx` is the solve's reprojection error. For single-tag, `tagIds` is the one target the fallback picked, using photonlib's exact rule (lowest ambiguity below 10, skipping `-1`), and the ambiguity and distance come from that target. `tagCount()` is `tagIds.size()`.
 - **Strategy decides the trust, not tag count.** The single-tag fallback can run on a frame with several tags in view (for example, if multi-tag is switched off in the PV UI). Basing trust on strategy keeps a single-tag solve from getting multi-tag trust. One exception the other way: a multi-tag solve from only **2 tags averaging more than `FAR_TAG_PAIR_DIST_M` (5 m)** away gets single-tag trust, because two far tags on one face are almost one flat target and can flip like a single tag.
-- **Sim only: frames from before a pose reset are dropped.** In sim, a pose reset teleports the robot, so a frame captured before it shows a spot the robot is no longer at. `SwerveSubsystem` stamps `getLastResetFpgaTime()` on every *sim* pose reset (`resetPose()` from PathPlanner's `resetOdom` or the Circle button, and the perspective rotation in `teleopInit()` on red), and those frames are rejected as `before reset`. On the real robot the stamp is never set, so this check never fires and resets behave exactly as they did before PhotonVision.
+- **Sim only: frames from before a pose reset are dropped.** In sim, a pose reset teleports the robot, so a frame captured before it shows a spot the robot is no longer at. `SwerveSubsystem` stamps `getLastResetFpgaTime()` on every *sim* pose reset (`resetPose()` from PathPlanner's `resetOdom` or the Circle button, and the perspective rotation in `teleopStart()` on red), and those frames are rejected as `before reset`. On the real robot the stamp is never set, so this check never fires and resets behave exactly as they did before PhotonVision.
 - **Stability is checked at capture time.** Each accepted estimate is compared with `drive.samplePoseAt(capture time)` (falls back to `getPose()` if the buffer has no sample), not the current pose: at full speed the robot moves ~0.2 m during camera latency. It's sampled **before** `addVisionMeasurement()`, so a frame's own correction can't make it agree with itself.
-- **Timestamps.** PhotonVision time-syncs with the RIO (photonlib's TimeSyncServer, which starts when the first `PhotonCamera` is constructed), so `timestampSeconds` is FPGA time. CTRE's `addVisionMeasurement` uses the `Utils.getCurrentTimeSeconds()` timebase, so `Utils.fpgaToCurrentTime()` converts between the two.
+- **Timestamps.** PhotonVision time-syncs with the robot controller (photonlib's TimeSyncServer, which starts when the first `PhotonCamera` is constructed), so `timestampSeconds` is on the same clock as `Timer.getMonotonicTimestamp()`. CTRE's `addVisionMeasurement` uses the `Utils.getCurrentTimeSeconds()` timebase. The code still converts with `Utils.fpgaToCurrentTime()`, which Phoenix 6 27 removed; see `UPGRADE_2027.md` item 8 before replacing it.
 
 ## Camera Transforms (WPILib Convention)
 
@@ -99,7 +101,7 @@ Why it's built this way:
 | Pitch (rotation about Y) | **nose DOWN**. A camera tilted *up* 30° has pitch **−30°**. |
 | Yaw (rotation about Z) | **LEFT** (counter-clockwise seen from above). Lens out the left side = **+90°**, out the right side = **−90°**, backward = 180°. |
 
-`Rotation3d` takes `(roll, pitch, yaw)` in **radians**. Use `Units.degreesToRadians()`.
+`Rotation3d` takes `(roll, pitch, yaw)` in **radians**. Use `UnitConversions.degreesToRadians()` (called `Units` before beta 1).
 
 > **Warning: don't borrow Limelight numbers.** Limelight's camera-pose fields use their own conventions. The old `LimelightConstants` had its Y-sign comments flipped once (commit `884cd31`) without the values changing, so nobody knows which sign those numbers were in. The current values are copied from those old mounts and marked `TODO(measure)`. The pitch was converted to WPILib convention, but the Y values were copied as-is, so **Y may be mirrored on both cameras**. Measure the PhotonVision mounts fresh, in the convention above (tape measure or CAD).
 
@@ -124,7 +126,7 @@ All constants are in `PhotonVisionConstants.java`. The filters run in `Odometry.
 | `MAX_LATENCY_S` | 0.5 s | Reject if capture-to-now is negative or longer than this. Usually means time sync with the coprocessor is broken. | `latency` |
 | — | | Reject if the frame was captured before the last pose reset (`SwerveSubsystem.getLastResetFpgaTime()`). Normal for a moment after a reset. Checked after latency, so broken time sync shows as `latency`, not this. | `before reset` |
 | `MAX_Z_ERROR_M` | 0.25 m | Reject if the estimated robot is floating above or sunk below the floor. Usually a bad solve or a wrong camera pitch. | `not on floor` |
-| `FIELD_BORDER_MARGIN_M` | 0.5 m | Reject if X/Y is outside `[0, FIELD_LENGTH] × [0, FIELD_WIDTH]` by more than this. | `off field` |
+| `FIELD_BORDER_MARGIN_M` | 0.5 m | Reject if X/Y is outside the field by more than this. | `off field` |
 | `MAX_AMBIGUITY` | 0.2 | **Single-tag only.** Reject if the used tag's pose ambiguity is above this, or isn't finite. PV's docs say anything over 0.2 is likely a flipped solve. | `ambiguous` |
 | `MAX_SINGLE_TAG_DIST_M` | 4.0 m | **Single-tag only.** Past this, one tag covers too few pixels to trust. | `single tag too far` |
 | `MAX_ANGULAR_VELOCITY_DPS` | 720 °/s | Skip fusing *everything* this loop while the Pigeon reports a faster spin (frames are still drained and dropped, and not counted as accepted or rejected). Rarely trips: teleop max is ~396 °/s, PathPlanner max 540 °/s. | n/a (`Odometry/VisionRejected` = true) |
@@ -150,7 +152,7 @@ Higher std dev = trust vision **less**. θ is always `99999`, so heading comes f
 
 ## Telemetry (AdvantageScope)
 
-Everything goes to NetworkTables, and `DataLogManager` records all NT data to a `.wpilog` on the RIO, so you can open a match log in AdvantageScope afterwards.
+Everything goes to NetworkTables. The struct topics and the `Odometry/*` values also go through AdvantageKit's `Logger`, so they're in the match log on the USB stick. The scalar `Vision/<Cam>/*` values are only on NetworkTables.
 
 Struct topics are published at the **NT root** (no `SmartDashboard/` prefix). Scalar topics are under **`SmartDashboard/`**.
 
@@ -178,10 +180,11 @@ The raw topics (`RawPose`, `RawPose3d`, `TagsUsed`, `Strategy`, `TagCount`, `Avg
 
 | NT path | Meaning |
 |---|---|
-| `SmartDashboard/Field` | Field2d with the fused pose (what auto and auto-aim use) |
+| `Telemetry/Field` | Field2d with the fused pose (what auto uses) |
 | `SmartDashboard/Swerve/Pose x`, `Pose y`, `Rotation` | Fused pose from `SwerveSubsystem.getPose()` |
 | `SmartDashboard/Odometry/VisionRejected` | true while the spin gate is skipping fusion |
 | `SmartDashboard/Odometry/FrontStable`, `SideStable`, `PoseStable` | Stability counters (`PoseStable` = both) |
+| `SmartDashboard/Vision/Seconds Lost` | Seconds since either camera had an accepted estimate |
 | `SmartDashboard/Sim/PoseErrorMeters` | Sim only: distance between the fused pose and MapleSim ground truth |
 | `photonvision/<nickname>/...` | photonlib's raw pipeline results, published by the coprocessor |
 
@@ -194,7 +197,7 @@ photonlib also raises WPILib Alerts in the `PhotonAlerts` group (camera disconne
 | Fused pose never moves toward vision | `Connected`, then `Strategy` (`NONE` = no tags), then `AcceptedCount` / `RejectedCount` and `RejectReason`, then DS errors for a version mismatch |
 | Raw poses blank and numbers NaN with tags in view | `Connected` is false, or a `PhotonVision camera ... failed` DS error (telemetry is cleared in both cases) |
 | `RejectReason` = `latency` constantly | Time sync broken. Check the `PhotonAlerts` TimeSync alert and the PV version. |
-| `RejectReason` = `before reset` | Sim only. Normal right after a pose reset (`resetOdom` auto start, Circle button, `teleopInit()` perspective change). Frames captured after the reset are fused normally. Can't happen on the real robot. |
+| `RejectReason` = `before reset` | Sim only. Normal right after a pose reset (`resetOdom` auto start, Circle button, `teleopStart()` perspective change). Frames captured after the reset are fused normally. Can't happen on the real robot. |
 | `RejectReason` = `non-finite` | A NaN/infinite solve, or multi-tag tag IDs missing from the frame. Shouldn't happen. If it repeats, check the PV version. |
 | `RejectReason` = `not on floor` | Camera pitch or Z is wrong. Compare `RawPose3d` Z/pitch against reality. |
 | `ReprojErrPx` high on multi-tag | Calibration is off (recalibrate at the competition resolution), or the PV field layout doesn't match `FIELD_LAYOUT` / the real field |
@@ -207,13 +210,13 @@ photonlib also raises WPILib Alerts in the `PhotonAlerts` group (camera disconne
 
 Do this once per coprocessor, and again after reimaging or swapping cameras.
 
-- [ ] **PhotonVision version is exactly `v2026.3.4`**, the same as `vendordeps/photonlib.json`. A different version can change the NT message format, which makes photonlib throw. The code catches it, but that camera then gets **no** vision.
+- [ ] **PhotonVision version is exactly the same as `vendordeps/photonlib.json`.** A different version can change the NT message format, which makes photonlib throw. The code catches it, but that camera then gets **no** vision.
 - [ ] **Networking**: team number `751`, **static IP `10.7.51.11`** (matches `COPROCESSOR_IP`), and a unique hostname (not the default `photonvision`).
 - [ ] **Camera nicknames are exactly `front` and `side`** (lowercase). A typo doesn't error: the `PhotonCamera` just subscribes to an empty NT path and `Connected` stays false.
 - [ ] **Label the USB ports and cameras.** PhotonVision matches each camera to its settings and calibration by USB port. Swapping cables can swap `front`/`side` or apply the wrong calibration ("Camera Mismatch" status in the UI).
 - [ ] **Calibrate each camera at the resolution used in competition**, with a ChArUco board (Cameras tab), over the radio or Ethernet (the USB-tether port forward only carries the UI, not the camera streams). Measure the printed board with calipers and enter the real square and marker sizes. Calibration is per physical camera *and* per resolution. A pipeline running an uncalibrated resolution can't do 3D.
 - [ ] **Every pipeline**: AprilTag, **3D mode** on, and **"Do Multi-Target Estimation" ON** (Output tab). Without it, every estimate falls back to single-tag (`Strategy` = `LOWEST_AMBIGUITY`).
-- [ ] **PV UI field layout matches `PhotonVisionConstants.FIELD_LAYOUT`.** The multi-tag solve uses the PV layout (Settings tab → "AprilTag Field Layout" card), and the single-tag fallback uses `FIELD_LAYOUT` on the RIO. Both default to the 2026 **welded** layout (`k2026RebuiltWelded`). If an event uses the AndyMark field, change **both**: import the AndyMark JSON in PV (Settings → Device Control → Import Settings → AprilTag Layout) and switch `FIELD_LAYOUT` to `k2026RebuiltAndymark`.
+- [ ] **PV UI field layout matches `PhotonVisionConstants.FIELD_LAYOUT`.** The multi-tag solve uses the PV layout (Settings tab → "AprilTag Field Layout" card), and the single-tag fallback uses `FIELD_LAYOUT` in the robot code. `FIELD_LAYOUT` is the 2026 **welded** layout (`Fields.FRC_2026_REBUILT_WELDED`) until the 2027 field is out. If an event uses the AndyMark field, change **both**: import the AndyMark JSON in PV (Settings → Device Control → Import Settings → AprilTag Layout) and switch `FIELD_LAYOUT` to the matching AndyMark field (`Fields.FRC_2026_REBUILT_ANDY_MARK` for 2026).
 - [ ] **No TimeSync alert** in `PhotonAlerts` and no PV version-mismatch errors on the DS.
 - [ ] **Power**: run the coprocessor off its own dedicated 5 V regulator. If it browns out, it reboots mid-match and vision is gone until it finishes booting.
 - [ ] **Camera transforms measured** in WPILib convention and entered in `PhotonVisionConstants` (remove the `TODO(measure)`s). Check the Y sign on **both** cameras.
@@ -227,9 +230,9 @@ Do this after the checklist and after any camera mount change. Watch `RawPose3d`
    - `RawPose3d` X/Y within ~5 cm of the tape measurement
    - Z ≈ 0, roll ≈ 0, pitch ≈ 0. A non-zero pitch or Z means the camera pitch, or its sign, is wrong.
 3. **Spin in place** slowly while the camera keeps a tag in view. With a correct transform, the raw estimate **stays still**. If it **traces a circle**, the translation (or a sign in it, e.g. a mirrored Y) is wrong. The circle's radius is roughly the size of the error.
-4. **Both cameras together.** Park where both see tags. Front and side raw X/Y should agree within a few cm. If their headings differ by exactly **180°**, the side camera's yaw sign is wrong (+90 vs −90). **Compare the cameras to each other, not to the gyro**: on red, before teleop, the gyro heading can legitimately be 180° off until `teleopInit()` sets the operator perspective.
+4. **Both cameras together.** Park where both see tags. Front and side raw X/Y should agree within a few cm. If their headings differ by exactly **180°**, the side camera's yaw sign is wrong (+90 vs −90). **Compare the cameras to each other, not to the gyro**: on red, before teleop, the gyro heading can legitimately be 180° off until `teleopStart()` sets the operator perspective.
 5. **Drive around.** `RejectedCount` should climb on far or ambiguous single tags (`RejectReason` = `single tag too far` / `ambiguous`), `AcceptedCount` should climb whenever good tags are in view, and the fused pose (`Field`) shouldn't jump.
-6. **Auto from disabled.** Boot the robot and leave it **disabled** at a starting spot with tags in view. Check that the fused pose snaps to the right place before enabling, then run a `resetOdom: false` auto (e.g. `Blue-Left`, `Red-Right`, `blue-left-depot`). The HIPPOS autos keep `resetOdom` on on purpose. This is the only real test of a `resetOdom: false` auto: sim can check the seeding but not the path (see below).
+6. **Auto from disabled.** Boot the robot and leave it **disabled** at a starting spot with tags in view. Check that the fused pose snaps to the right place before enabling, then run a `resetOdom: false` auto (there are no autos in the repo yet). This is the only real test of a `resetOdom: false` auto: sim can check the seeding but not the path (see below).
 
 ## Simulation
 
@@ -240,7 +243,7 @@ Do this after the checklist and after any camera mount change. Watch `RawPose3d`
 Pose resets in sim:
 
 - `resetPose()` teleports the MapleSim robot (`setSimulationWorldPose`), calls `PhotonVisionSim.onTeleport()` to reset the fake cameras' pose history (otherwise they'd render frames from partway along the jump), waits 50 ms, then resets the CTRE estimator.
-- The operator-perspective change in `teleopInit()` rotates the ground truth **and** the estimate in place, separately. It doesn't teleport the truth onto the estimate, so any existing pose error is kept.
+- The operator-perspective change in `teleopStart()` rotates the ground truth **and** the estimate in place, separately. It doesn't teleport the truth onto the estimate, so any existing pose error is kept.
 - **The sim robot always spawns at (2.5, 4, 0°).** A sim run of a `resetOdom: false` auto from disabled only verifies that vision **seeds** the pose to (2.5, 4). The auto then drives from there, not from its real start spot, so it says nothing about the path itself.
 
 Both sim cameras use the `PI4_LIFECAM_640_480` profile as a placeholder until the real camera model and calibration exist. See [Simulation](simulation.md).

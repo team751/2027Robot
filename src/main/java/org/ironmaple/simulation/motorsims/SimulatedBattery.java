@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 import org.wpilib.driverstation.DriverStationErrors;
 import org.wpilib.math.filter.LinearFilter;
 import org.wpilib.simulation.BatterySim;
-import org.wpilib.simulation.RoboRioSim;
+import org.wpilib.simulation.SystemcoreSim;
 import org.wpilib.units.measure.Current;
 import org.wpilib.units.measure.Voltage;
 
@@ -85,13 +85,13 @@ public class SimulatedBattery {
               + ", reverting to normal operation voltage...",
           false);
     }
-    if (batteryVoltageVolts < RoboRioSim.getBrownoutVoltage()) {
-      batteryVoltageVolts = RoboRioSim.getBrownoutVoltage();
+    if (batteryVoltageVolts < SystemcoreSim.getBrownoutVoltage()) {
+      batteryVoltageVolts = SystemcoreSim.getBrownoutVoltage();
       DriverStationErrors.reportError(
           "[MapleSim] BrownOut Detected, protecting battery voltage...", false);
     }
 
-    RoboRioSim.setVInVoltage(batteryVoltageVolts);
+    SystemcoreSim.setVInVoltage(batteryVoltageVolts);
 
     Dashboard.putNumber("BatterySim/TotalCurrent (Amps)", totalCurrentAmps);
     Dashboard.putNumber("BatterySim/BatteryVoltage (Volts)", batteryVoltageVolts);

@@ -54,7 +54,7 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
               null,
               state -> SignalLogger.writeString("SysIdSteer_State", state.toString())),
           new SysIdRoutine.Mechanism(
-              volts -> setControl(m_steerCharacterization.withVolts(volts)), null, this));
+              volts -> setControl(m_steerCharacterization.withVoltage(volts)), null, this));
 
   private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotSpeeds =
       new SwerveRequest.ApplyRobotVelocity()
@@ -99,8 +99,8 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
     // Configure AutoBuilder HERE (remove from Robot.java)
     PathFollowingController controller =
         new PPHolonomicDriveController(
-            new PIDConstants(0.5, 0.0, 0.04), // Translation PID
-            new PIDConstants(4.75, 0.0, 0.0) // Rotation PID
+            new PIDConstants(5, 0.0, 0.04), // Translation PID
+            new PIDConstants(5, 0.0, 0.0) // Rotation PID
             );
 
     AutoBuilder.configure(
@@ -110,13 +110,14 @@ public class SwerveSubsystem extends TunerSwerveDrivetrain implements Subsystem 
         this::drive, // Method to drive the robot (now accepts DriveFeedforwards)
         controller, // Path following controller
         SwerveConstants.robotConfig, // RobotConfig
-        () -> {
-          // Boolean supplier for alliance color
-          // var alliance = MatchState.getAlliance();
-          // if (alliance.isPresent()) {
-          //   return alliance.get() == Alliance.RED;
-          // }
-          return false;
+        () -> { // Alliance color supplier for alliance flipping
+          if (!MatchState.getAlliance().isPresent()) {
+            return false;
+          } else if (MatchState.getAlliance().get() == Alliance.RED) {
+            return true;
+          } else {
+            return false;
+          }
         },
         this);
 

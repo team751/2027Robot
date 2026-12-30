@@ -15,15 +15,13 @@ import org.wpilib.telemetry.Telemetry;
  *
  * <p>WPILib 2027 removes SmartDashboard, SendableChooser and Sendable (replaced by the Telemetry
  * and Tunables APIs). Every former {@code SmartDashboard.putX(...)} call in the robot code now goes
- * through this class, so the 2027 change only has to be made here, not in every subsystem. This is
- * the one file allowed to call SmartDashboard directly ({@link #putField}).
+ * through this class, so the 2027 change only has to be made here, not in every subsystem.
  *
- * <p>TODO(2027): This is a framework stand-in and has NOT been compiled or tested against WPILib
- * 2027. For now it publishes straight to NetworkTables under the same "SmartDashboard/..." keys the
- * Elastic layout already uses. Once the exact Telemetry API (see the "Migration from WPILib 2026"
- * sections in allwpilib's telemetry.md and tunables.md) is confirmed, swap the bodies below to
- * Telemetry calls and keep the method signatures. The NT import paths will be changed to
- * org.wpilib.* by the 2027 project importer.
+ * <p>TODO(2027): This compiles against WPILib 2027 but has not been tested on a robot. For now
+ * every method except {@link #putField} publishes straight to NetworkTables under the same
+ * "SmartDashboard/..." keys the Elastic layout already uses. Swap those bodies to Telemetry calls
+ * (see the "Migration from WPILib 2026" sections in allwpilib's telemetry.md and tunables.md) and
+ * keep the method signatures.
  *
  * <p>WARNING: the keys do NOT stay the same by default after the Telemetry swap. At alpha 8,
  * RobotBase registers the default backend as {@code new NetworkTablesTelemetryBackend(inst,

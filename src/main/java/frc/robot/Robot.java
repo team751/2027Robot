@@ -5,7 +5,6 @@ import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveSubsystem;
-import frc.robot.subsystems.shooter.ShooterSubsystem;
 import frc.robot.subsystems.vision.PhotonVisionConstants;
 import frc.robot.subsystems.vision.PhotonVisionSim;
 import frc.robot.util.ControlBoard;
@@ -22,13 +21,13 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.net.PortForwarder;
 
 public class Robot extends LoggedRobot {
-  /** CANBus only used for climber */
+  /** CANBus with no devices on it (it was the 2026 climber's bus) */
   public static final CANBus riobus = new CANBus("rio");
 
   /** CANBus only used for swerve */
   public static final CANBus drivebus = new CANBus("drivebus");
 
-  /** CANBus used for everything but climber and swerve */
+  /** CANBus for every non-swerve device (none yet); the default bus in CTREConfig */
   public static final CANBus gamepiecebus = new CANBus("gamepiecebus");
 
   private final ControlBoard controlBoard;
@@ -39,20 +38,15 @@ public class Robot extends LoggedRobot {
   private Command autonomousCommand;
 
   public Robot() {
-    // ===== AdvantageKit logger setup — MUST run before any subsystem is
-    // constructed =====
-    Logger.recordMetadata("ProjectName", "2026Robot");
+    // ===== AdvantageKit logger setup — MUST run before any subsystem is constructed =====
+    Logger.recordMetadata("ProjectName", "2027Robot");
     Logger.recordMetadata("TeamNumber", "751");
     Logger.recordMetadata("RuntimeType", getRuntimeType().toString());
 
     if (isReal()) {
-      // Logs to the USB stick (/U/logs). Never log to the RIO's internal storage:
-      // AdvantageKit
-      // never deletes old logs, so they can fill the flash and corrupt the RIO image.
-      // A USB stick MUST be plugged in, or nothing is logged. Pull logs over the
-      // network with
-      // AdvantageScope "Download Logs" (path /U/logs) or scp; no need to remove the
-      // stick.
+      // With no path, WPILOGWriter picks its default log folder. Where that is on a Systemcore
+      // hasn't been checked yet (see "Log location" in UPGRADE_2027.md). AdvantageKit never
+      // deletes old logs, so make sure they can't fill the Systemcore's storage.
       Logger.addDataReceiver(new WPILOGWriter());
       Logger.addDataReceiver(new NT4Publisher()); // live AdvantageScope view
     } else {
@@ -119,7 +113,7 @@ public class Robot extends LoggedRobot {
   }
 
   @Override
-  public void disabledInit() {
+  public void disabledStart() {
     SignalLogger.stop();
   }
 
@@ -127,8 +121,7 @@ public class Robot extends LoggedRobot {
   public void disabledPeriodic() {}
 
   @Override
-  public void autonomousInit() {
-    ShooterSubsystem.getInstance().isAuto = true;
+  public void autonomousStart() {
     autonomousCommand = robotContainer.getAutonomousCommand();
     if (autonomousCommand != null) {
       CommandScheduler.getInstance().schedule(autonomousCommand);
@@ -139,18 +132,16 @@ public class Robot extends LoggedRobot {
   public void autonomousPeriodic() {}
 
   @Override
-  public void autonomousExit() {
+  public void autonomousEnd() {
     if (autonomousCommand != null) {
       autonomousCommand.cancel();
     }
   }
 
   @Override
-  public void teleopInit() {
-    ShooterSubsystem.getInstance().isAuto = false;
+  public void teleopStart() {
     controlBoard.isBlue =
         !MatchState.getAlliance().isPresent() || MatchState.getAlliance().get() != Alliance.RED;
-    // ClimberSubsystem.getInstance().zeroClimber();
 
     var rot = Rotation2d.ZERO;
     if (MatchState.getAlliance().isPresent() && MatchState.getAlliance().get() == Alliance.RED) {
@@ -163,7 +154,7 @@ public class Robot extends LoggedRobot {
   public void teleopPeriodic() {}
 
   @Override
-  public void simulationInit() {}
+  public void simulationStart() {}
 
   @Override
   public void simulationPeriodic() {}

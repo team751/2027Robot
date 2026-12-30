@@ -1,16 +1,26 @@
 # Subsystems Reference
 
-This document provides a detailed reference for every subsystem in the robot code.
+This document is a reference for the subsystems in the robot code, plus a template for adding new ones.
 
 ## Subsystem Index
 
 | Subsystem | Package | Status | Singleton |
 |-----------|---------|--------|-----------|
 | [SwerveSubsystem](#swervesubsystem) | `frc.robot.subsystems.drive` | Active | Yes |
-| [Odometry](#odometry) | `frc.robot.subsystems.drive` | Active | Yes |
-| [PhotonVisionSubsystem](#photonvisionsubsystem) | `frc.robot.subsystems.vision` | Active | Yes |
-| [Superstructure](#superstructure) | `frc.robot.subsystems` | Active (skeleton) | Yes |
-| [ShooterSubsystem](#shootersubsystem) | `frc.robot.subsystems.shooter` | Commented out | Yes |
+| [Odometry](#odometry) | `frc.robot.subsystems.drive` | WIP (doesn't compile yet) | Yes |
+| [PhotonVisionSubsystem](#photonvisionsubsystem) | `frc.robot.subsystems.vision` | WIP (needs the PhotonLib vendordep) | Yes |
+
+### Removed subsystems
+
+These were deleted and can be recovered from git history if needed:
+
+| Subsystem | Deleted in |
+|-----------|-----------|
+| Climber | b2ba3fd |
+| Superstructure (empty stub) | 0486f24 |
+| Shooter, Intake, Extender, Transfer (2026 mechanisms) | 314487c |
+| Their commands (Intake, Shoot, Jiggle, Spit, SimpleUnstuck) | 5ae141d |
+| LimelightSubsystem / LimelightConstants (replaced by PhotonVision) | 09f550c |
 
 ## SwerveSubsystem
 
@@ -27,6 +37,7 @@ The swerve drive subsystem controls the robot's 4-module swerve drivetrain. It:
 - Provides pose estimation (real or simulated)
 - Configures PathPlanner's AutoBuilder for autonomous
 - Manages alliance-aware operator perspective
+- Detects collisions and robot tilt from the Pigeon 2
 - Supports SysId characterization
 - Starts MapleSim simulation thread when in sim mode
 
@@ -38,20 +49,23 @@ The swerve drive subsystem controls the robot's 4-module swerve drivetrain. It:
 | `applyRequest(Supplier<SwerveRequest>)` | `Command` | Command that continuously applies a swerve request |
 | `getPose()` | `Pose2d` | Current fused robot pose. In sim: the CTRE estimator when `SIM_USE_ESTIMATED_POSE` (default), otherwise MapleSim ground truth |
 | `getGroundTruthPose()` | `Pose2d` | Sim: MapleSim's true pose (drives `PhotonVisionSim`). Real robot: same as `getPose()` |
-| `getChassisSpeeds()` | `ChassisSpeeds` | Current chassis speeds from state |
-| `getRobotRelativeSpeeds()` | `ChassisSpeeds` | Speeds from kinematics calculation |
-| `resetPose(Pose2d)` | void | Real robot: resets the pose estimate (unchanged from before PhotonVision). Sim: teleports MapleSim and the vision sim (`PhotonVisionSim.onTeleport`), waits 50 ms, resets the estimate and stamps `lastResetFpgaTime` |
-| `getLastResetFpgaTime()` | `double` | Sim only: FPGA time of the last pose reset. Odometry rejects vision frames captured before it (`before reset`). Always −∞ on the real robot |
-| `setRobotRotationByAlliance()` | void | Circle button: `resetPose((0, 0, alliance heading))` + operator perspective |
-| `setOperatorPerspectiveAndAdjustPose(Rotation2d)` | void | Set operator forward direction and rotate the pose by the same delta. Real robot: unchanged from before PhotonVision. Sim: rotates ground truth in place first, then the estimate, separately (never teleports truth onto the estimate) |
+| `getChassisVelocities()` | `ChassisVelocities` | Current chassis velocities from state |
+| `getRobotRelativeSpeeds()` | `ChassisVelocities` | Velocities from kinematics calculation |
+| `resetPose(Pose2d)` | void | Real robot: resets the pose estimate. Sim: teleports MapleSim and the vision sim (`PhotonVisionSim.onTeleport`), waits 50 ms, resets the estimate and stamps `lastResetFpgaTime` |
+| `getLastResetFpgaTime()` | `double` | Sim only: time of the last pose reset. Odometry rejects vision frames captured before it (`before reset`). Always −∞ on the real robot |
+| `setRobotRotationByAlliance()` | void | Reset pose to (0, 0) facing away from our alliance wall |
+| `setOperatorPerspectiveAndAdjustPose(Rotation2d)` | void | Set operator forward direction and rotate the pose by the same delta. Sim: rotates ground truth in place first, then the estimate, separately (never teleports truth onto the estimate) |
+| `hasCollided()` / `collisionType()` | `boolean` / `double` | Collision this loop, and its size |
 | `sysIdQuasistatic(Direction)` | `Command` | SysId quasistatic test |
 | `sysIdDynamic(Direction)` | `Command` | SysId dynamic test |
 
 ### Periodic Behavior
 
 Every 20ms:
-1. Publishes pose (X, Y, rotation) to SmartDashboard
-2. Sim only: publishes `Sim/PoseErrorMeters` (fused pose vs MapleSim ground truth)
+1. Logs drive state (pose, module velocities/targets/positions, chassis velocity, Pigeon data) to AdvantageKit
+2. Publishes pose (X, Y, rotation) to the dashboard through `Dashboard`
+3. Updates collision detection (`Robot G-FORCE`, `Collision`)
+4. Sim only: publishes `Sim/PoseErrorMeters` (fused pose vs MapleSim ground truth)
 
 ---
 
@@ -66,6 +80,8 @@ See [Vision & Odometry Documentation](vision-and-odometry.md) for full details.
 
 Filters PhotonVision pose estimates and fuses the good ones into the swerve drive's CTRE pose estimator. Only translation is fused. Heading always comes from the Pigeon 2. Created by `Odometry.getInstance()` at the end of the `Robot()` constructor, so it fuses from the first loop (disabled and auto included). The constructor is private: `getInstance()` creates `PhotonVisionSubsystem` first, so PV's `periodic()` drains frames before Odometry's runs.
 
+**It is WIP**: it doesn't compile on beta 1 yet. `UPGRADE_2027.md` item 8 lists what's left.
+
 ### Methods
 
 | Method | Returns | Description |
@@ -74,6 +90,7 @@ Filters PhotonVision pose estimates and fuses the good ones into the swerve driv
 | `getPose()` | `Pose2d` | Current fused robot pose |
 | `getYaw()` | `Rotation2d` | Heading from the drivetrain (Pigeon) |
 | `resetPose(Pose2d)` | void | Delegates to `SwerveSubsystem.resetPose()` |
+| `getSecondsWithoutVision()` | `double` | Seconds since either camera had an accepted estimate |
 | `isPoseStable()` | `boolean` | Both cameras have 10+ consecutive accepted estimates within 0.10 m of the pose odometry had at capture time, the latest within the last 0.5 s (dashboard only) |
 | `isFrontStable()` / `isSideStable()` | `boolean` | Same, per camera |
 
@@ -88,7 +105,7 @@ Every 20ms:
    - `drive.addVisionMeasurement(Pose2d(x, y, gyro heading), Utils.fpgaToCurrentTime(ts), stdDevs)`, then `AcceptedCount` goes up
 3. Per camera: resets the stability count if nothing was accepted for `POSE_STABLE_TIMEOUT_S` (0.5 s), and publishes `Vision/<Cam>/AcceptedCount` / `RejectedCount`
 4. Reads the fused pose from `SwerveSubsystem.getPose()` and updates the `Field2d`
-5. Publishes `Odometry/PoseStable`, `Odometry/FrontStable`, `Odometry/SideStable`
+5. Publishes `Odometry/PoseStable`, `Odometry/FrontStable`, `Odometry/SideStable`, and `Vision/Seconds Lost`
 
 ### Dependencies
 
@@ -131,7 +148,7 @@ Reads the two PhotonVision cameras (`front` and `side`) on the coprocessor at `1
 FRONT_CAMERA_NAME = "front"            // must match the PV UI nickname exactly
 SIDE_CAMERA_NAME  = "side"
 COPROCESSOR_IP    = "10.7.51.11"
-FIELD_LAYOUT      = k2026RebuiltWelded // must match the layout selected in the PV UI
+FIELD_LAYOUT      = Fields.FRC_2026_REBUILT_WELDED // 2026 stand-in; must match the layout selected in the PV UI
 
 // WPILib convention: +X fwd, +Y LEFT, +Z up, +pitch = nose DOWN, +yaw = LEFT
 // TODO(measure): placeholders copied from the old Limelight mounts; Y may be mirrored on BOTH
@@ -149,128 +166,6 @@ POSE_STABLE_EPSILON_METERS = 0.10, POSE_STABLE_THRESHOLD = 10, POSE_STABLE_TIMEO
 
 ---
 
-## Superstructure
-
-**File**: `frc/robot/subsystems/Superstructure.java`
-**Extends**: `SubsystemBase`
-
-### Summary
-
-The Superstructure is a **coordinator subsystem** that manages the overall robot state through a central state machine. It holds references to other subsystems and orchestrates their behavior.
-
-Currently a skeleton with two states — this will grow as mechanisms are added.
-
-### States
-
-| State | Description |
-|-------|-------------|
-| `PRE_HOME` | Initial state before homing procedures complete |
-| `IDLE` | Normal idle state, mechanisms at rest |
-
-### Methods
-
-| Method | Returns | Description |
-|--------|---------|-------------|
-| `getInstance()` | `Superstructure` | Singleton access |
-| `requestHome()` | void | Request transition to homing |
-| `requestIdle()` | void | Request transition to idle |
-| `unsetAllRequests()` | void | Clear all pending state requests |
-
-### State Machine Pattern
-
-```java
-@Override
-public void periodic() {
-    // Track timing
-    double time = RobotController.getFPGATime();
-    SmartDashboard.putNumber("Superstructure/loopCycleTime", time - lastFPGATimestamp);
-
-    // Determine next state based on requests
-    SuperstructureState nextState = systemState;
-    switch (systemState) {
-        case PRE_HOME -> { /* transition logic */ }
-        case IDLE -> { /* transition logic */ }
-    }
-
-    // Apply transition
-    if (nextState != systemState) {
-        mStateStartTime = time;
-        systemState = nextState;
-    }
-}
-```
-
-### How to Extend
-
-When adding new mechanisms, the Superstructure should:
-1. Hold a reference to each mechanism subsystem
-2. Add new states (e.g., `SCORING`, `CLIMBING`, `INTAKING`)
-3. In each state's case block, command subsystems to their appropriate states
-4. Enforce safe sequencing (e.g., elevator up BEFORE wrist extends)
-
-Example future pattern:
-```java
-case SCORING -> {
-    elevatorSubsystem.requestExtend();
-    if (elevator.isAtTarget()) {
-        wristSubsystem.requestScore();
-        shooterSubsystem.requestShoot();
-    }
-    if (requestIdle) nextState = IDLE;
-}
-```
-
-### Dependencies
-
-- `SwerveSubsystem` - reference held, not currently commanded
-- (Future) `ShooterSubsystem`, elevator, wrist, etc.
-
----
-
-## ShooterSubsystem (Commented Out)
-
-**File**: `frc/robot/subsystems/shooter/ShooterSubsystem.java`
-**Constants**: `ShooterConstants.java`
-**Status**: Entirely commented out
-
-### Summary
-
-A complete but inactive subsystem for controlling a shooter mechanism. The entire file is commented out, likely because the physical shooter isn't built yet or the design changed.
-
-### Design (When Active)
-
-**Hardware:**
-- 1x TalonFX motor (CAN ID 15, on `Robot.drivebus`)
-- VoltageOut control mode
-- 40A stator current limit
-- Counter-clockwise positive motor direction
-
-**State Machine:**
-| State | Motor Voltage | Description |
-|-------|--------------|-------------|
-| `IDLE` | 0V | Motor stopped |
-| `SPINNING` | 12V | Full shoot speed |
-
-**Constants:**
-```java
-shooterSpeed = 12.0    // Voltage for shooting
-spitSpeed = 4.0        // Voltage for spitting (negated)
-```
-
-**PID Gains** (all zeros — using voltage control, not closed-loop):
-```java
-kP = 0, kI = 0, kD = 0, kS = 0, kA = 0, kV = 0, kG = 0
-```
-
-### How to Re-Enable
-
-1. Uncomment `ShooterSubsystem.java` and `ShooterConstants.java`
-2. Uncomment the import/reference in `Superstructure.java`
-3. Uncomment the import/reference in `ControlBoard.java`
-4. Initialize in `Robot.java` constructor: `ShooterSubsystem.getInstance();`
-5. Add controller bindings in `ControlBoard.configureOperatorBindings()`
-6. Tune CAN ID, current limits, and motor direction for the actual hardware
-
 ## Adding a New Subsystem
 
 ### Template
@@ -278,7 +173,8 @@ kP = 0, kI = 0, kD = 0, kS = 0, kA = 0, kV = 0, kG = 0
 ```java
 package frc.robot.subsystems.mysubsystem;
 
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.util.Dashboard;
+import org.wpilib.command2.SubsystemBase;
 
 public class MySubsystem extends SubsystemBase {
     private static MySubsystem instance;
@@ -316,8 +212,8 @@ public class MySubsystem extends SubsystemBase {
             }
         }
 
-        // Telemetry
-        SmartDashboard.putString("MySubsystem/State", state.toString());
+        // Telemetry (never SmartDashboard: WPILib 2027 removed it)
+        Dashboard.putString("MySubsystem/State", state.toString());
     }
 
     private void unsetAllRequests() {
@@ -330,12 +226,14 @@ public class MySubsystem extends SubsystemBase {
 }
 ```
 
+For AdvantageKit logs, also use `Logger.recordOutput("MySubsystem/State", state.toString())`.
+
 ### Integration Checklist
 
 - [ ] Create subsystem class with singleton pattern
-- [ ] Create constants file with hardware configuration
-- [ ] Add reference in `Superstructure.java`
-- [ ] Initialize singleton in `Robot.java` constructor
+- [ ] Create constants file with hardware configuration (`CTREConfig`)
+- [ ] Add CAN IDs to `frc.robot.util.Constants`
+- [ ] Initialize the singleton in the `Robot.java` constructor if it has to exist before its first `getInstance()` call
 - [ ] Add controller bindings in `ControlBoard.java`
-- [ ] Add SmartDashboard telemetry in `periodic()`
+- [ ] Add telemetry in `periodic()` through `Dashboard` and/or `Logger`
 - [ ] Test in simulation before deploying
