@@ -1,28 +1,28 @@
 package frc.lib;
 
-// import org.wpilib.smartdashboard.SmartDashboard;
 import java.util.ArrayList;
 import java.util.function.DoubleConsumer;
+import org.wpilib.tunable.TunableDouble;
+import org.wpilib.tunable.Tunables;
 
 public class TunableParameter {
   private static final ArrayList<TunableParameter> parameters = new ArrayList<>();
 
-  private final String name;
+  private final TunableDouble tunable;
   private double lastValue;
   private final DoubleConsumer callback;
 
   public TunableParameter(String name, double initialValue, DoubleConsumer callback) {
-    this.name = name;
+    // Shows up on the dashboard at /Tunables/<name>
+    this.tunable = Tunables.addDouble(name, initialValue);
     this.lastValue = initialValue;
     this.callback = callback;
-
-    // SmartDashboard.putNumber(name, initialValue);
 
     parameters.add(this);
   }
 
   private void fetch() {
-    double value = 0.0; // SmartDashboard.getNumber(name, lastValue);
+    double value = tunable.get();
     if (value != lastValue) {
       lastValue = value;
       callback.accept(value);

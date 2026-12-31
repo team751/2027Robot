@@ -2,6 +2,7 @@ package frc.robot;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.SignalLogger;
+import frc.lib.TunableParameter;
 import frc.robot.subsystems.drive.Odometry;
 import frc.robot.subsystems.drive.SwerveSubsystem;
 import frc.robot.util.ControlBoard;
@@ -74,7 +75,7 @@ public class Robot extends LoggedRobot {
 
   @Override
   public void robotPeriodic() {
-    // TunableParameter.updateAll();
+    TunableParameter.updateAll();
     try {
       // Threads.setCurrentThreadPriority(true, 6);
       scheduler.run();
