@@ -111,8 +111,8 @@ changes were fixed by hand against the alpha 8 and Phoenix 26.70 jars. The main 
    D-pad as buttons and no DS4Windows. Check the D-pad and rumble on the real DS.
 8. **Vision**: vision is moving to PhotonVision, which needs a 2027 PhotonVision vendordep.
    `Odometry` has to be rewritten for it before the build passes again.
-9. **Tunables**: `frc.lib.TunableParameter` lost its `SmartDashboard` calls and reads a hardcoded
-   `0.0`, so it can't be used until it moves to the 2027 Tunables API.
+9. **Tunables**: `frc.lib.TunableParameter` now uses the 2027 Tunables API (`/Tunables/<name>` in
+   NetworkTables). Check it from the real dashboard on a Systemcore.
 10. **Sim**: there is no 2027 maple-sim arena yet, so `SimulatedArena.getInstance()` throws and the
     drivetrain sim won't start. `MapSimSwerveTelemetry` builds `Mechanism2d` widgets but no longer
     publishes them (its `SmartDashboard.putData` is commented out).

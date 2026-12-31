@@ -49,7 +49,7 @@ src/main/java/
       CTREConfig.java             # CTRE device configuration builder
       CTREUtil.java               # CTRE retry/error handling
       PS5Controller.java          # PS5 controller wrapper
-      TunableParameter.java       # Live tuning (not working on 2027 yet)
+      TunableParameter.java       # Live tuning from the dashboard
     robot/
       Constants.java              # Empty WPILib stub (not used)
       Main.java                   # Entry point (do not modify)

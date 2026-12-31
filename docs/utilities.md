@@ -12,9 +12,9 @@ These are general-purpose utilities that could be reused across FRC projects.
 
 **File**: `frc/lib/TunableParameter.java`
 
-Meant for live-tuning numeric values from the dashboard without redeploying: each parameter publishes a number, and `updateAll()` calls its callback when the value changes.
+Live-tunes numeric values from the dashboard without redeploying: each parameter publishes a number through WPILib's Tunables API (at `/Tunables/<name>` in NetworkTables), and `updateAll()`, called every loop in `Robot.robotPeriodic()`, runs its callback when the value changes.
 
-> **Not working on WPILib 2027.** `SmartDashboard` is gone, so its `putNumber`/`getNumber` calls are commented out, and `fetch()` reads a hardcoded `0.0`. If `updateAll()` were called (it's commented out in `Robot.robotPeriodic()`), every callback would get 0. The 2027 replacement is WPILib's Tunables API.
+Changes aren't saved. Put the final value in the constants file before competition.
 
 #### API
 

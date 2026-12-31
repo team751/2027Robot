@@ -52,11 +52,10 @@ Robot.java (LoggedRobot / AdvantageKit, 50Hz)
 
 ```
 robotPeriodic():
-  1. CommandScheduler.run()  ← all subsystem periodic() + commands
-  2. ControlBoard.displayUI()  (currently empty; the Hub/* values were removed)
+  1. TunableParameter.updateAll()  ← callbacks for values changed from the dashboard
+  2. CommandScheduler.run()  ← all subsystem periodic() + commands
+  3. ControlBoard.displayUI()  (currently empty; the Hub/* values were removed)
 ```
-
-*Note: `TunableParameter.updateAll()` exists but is currently commented out.*
 
 ### Dashboard (`util/Dashboard.java`)
 
@@ -207,7 +206,7 @@ There is no vision vendordep yet: vision is waiting on PhotonVision's 2027 vendo
 - **CTREConfig** — Builder for CTRE devices: `.withName()`, `.withCanID()`, `.withBus()`, `.createDevice(TalonFX::new)`
 - **CTREUtil** — `tryUntilOK()` retries CTRE calls up to 10x. `applyConfiguration()` for TalonFX/CANcoder/etc.
 - **PS5Controller** — WPILib Joystick wrapper. All axes inverted (up/left = positive). Fields: `leftVerticalJoystick`, `rightHorizontalJoystick`, `leftBumper`, `rightTrigger`, `crossButton`, etc.
-- **TunableParameter** — `new TunableParameter("key", default, callback)`. Not working on 2027: its `SmartDashboard` calls are commented out and `fetch()` reads a hardcoded `0.0`, so `updateAll()` (commented out in `robotPeriodic()`) would push 0 to every callback. The 2027 replacement is the Tunables API.
+- **TunableParameter** — `new TunableParameter("key", default, callback)`. Live tuning through WPILib's Tunables API, at `/Tunables/<key>` in NetworkTables. `updateAll()` in `robotPeriodic()` runs the callback on the main thread, only when the value changes (never at startup). Changes aren't saved, so put final values in constants.
 
 ## Adding a New Subsystem
 

@@ -40,14 +40,15 @@ Every 20ms, WPILib calls:
 
 ```
 robotPeriodic():
-  1. CommandScheduler.run()          ← runs all registered subsystem periodic() + scheduled commands
+  1. TunableParameter.updateAll()    ← runs callbacks for values changed from the dashboard
+  2. CommandScheduler.run()          ← runs all registered subsystem periodic() + scheduled commands
      ├─ SwerveSubsystem.periodic()  ← logs drive state, publishes pose, collision detection
      ├─ Odometry.periodic()         ← vision fusion, Field2d update
      └─ [active commands execute]
-  2. ControlBoard.displayUI()        ← currently empty
+  3. ControlBoard.displayUI()        ← currently empty
 ```
 
-`TunableParameter.updateAll()` is commented out (see [Utilities](utilities.md)).
+`TunableParameter.updateAll()` runs the callback of any tunable changed from the dashboard (see [Utilities](utilities.md)).
 
 ### Mode Transitions
 
