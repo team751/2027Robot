@@ -9,7 +9,7 @@ import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 public class PhotonVisionConstants {
   // Must match the camera nicknames in the PhotonVision web UI exactly, or the PhotonCamera
@@ -43,14 +43,14 @@ public class PhotonVisionConstants {
   public static final Transform3d FRONT_CAMERA_OFFSET =
       new Transform3d(
           new Translation3d(0.0416, -0.1453, 0.4128), // meters
-          new Rotation3d(0, Units.degreesToRadians(-30), 0)); // tilted 30 deg UP
+          new Rotation3d(0, UnitConversions.degreesToRadians(-30), 0)); // tilted 30 deg UP
 
   // The side yaw sign is unverified too: +90 if the lens points out the robot's LEFT side, -90 if
   // it points out the RIGHT side. (As written, +Y with -90 means "left of center, facing right".)
   public static final Transform3d SIDE_CAMERA_OFFSET =
       new Transform3d(
           new Translation3d(-0.2539, 0.1119, 0.2906), // meters
-          new Rotation3d(0, 0, Units.degreesToRadians(-90)));
+          new Rotation3d(0, 0, UnitConversions.degreesToRadians(-90)));
 
   // --- Fusion trust (x, y, theta std devs; higher = trust vision less) ---
   // Starting values from PhotonVision's official pose estimation example. Theta is 99999 so
